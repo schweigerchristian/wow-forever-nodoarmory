@@ -1,0 +1,42 @@
+# NodoArmory
+
+[![Release](https://img.shields.io/github/v/release/schweigerchristian/wow-forever-nodoarmory)](../../releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![WoW Forever](https://img.shields.io/badge/WoW%20Forever-16001-orange)
+
+Gear and enchant guide right on your character frame for **WoW Forever** (Interface 16001) – for every class and spec.
+
+- Right-click a slot on the character frame: every item of your spec's BiS list for that slot, best first, compared with what you wear
+- Source per item (boss, quest, profession …), a click opens it in Forever Dungeon Journal or AtlasLoot
+- Crafted items with recipe status and materials (what you have, what it costs)
+- Enchants tab: every enchant, arcanum and armor kit with stats, source and cost; BiS and best value per gold marked
+- AH prices from the newest of NodoLink, Goonberg Terminal (incl. Goonberg Data) and MarketSync – all optional
+- BiS badges on the character frame, a comparison line on item tooltips
+
+## Install
+
+**Release zip:** download `NodoArmory-x.y.z.zip` from the [latest release](../../releases/latest) and extract it into
+`World of Warcraft\_forever_\Interface\AddOns\`.
+
+**Git:** clone straight into the AddOns folder. The folder must be named `NodoArmory`:
+
+```
+cd "World of Warcraft\_forever_\Interface\AddOns"
+git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoArmory
+```
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `/na` | Show / hide the window |
+| `/na tooltip` | Comparison line on item tooltips on / off |
+| `/na scale 1.2` | Window scale (0.6 – 1.6) |
+
+## Data
+
+The gear and enchant lists (`NodoArmory_GuideRoles.lua`, `NodoArmory_EnchantsRoles.lua`) are generated from the WoW Forever class guides on Wowhead and the game's item and spell data. Treat them as a starting point.
+
+## License
+
+MIT © Nodormi

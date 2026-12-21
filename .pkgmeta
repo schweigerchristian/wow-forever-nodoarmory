@@ -1,0 +1,8 @@
+package-as: NodoArmory
+
+ignore:
+  - README.md
+  - CHANGELOG.md
+  - CURSEFORGE.md
+  - docs
+  - workflows-to-add

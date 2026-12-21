@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: NodoArmory
+## Notes: Gear and enchant guide on your character frame for every class and spec: upgrades per slot with source, materials and AH price, plus a comparison line on item tooltips
+## Notes-deDE: Ausrüstungs- und Verzauberungs-Ratgeber am Charakterfenster für jede Klasse und Spezialisierung: Upgrades pro Slot mit Quelle, Materialien und AH-Preis
+## Author: Nodormi
+## Version: 0.10.0
+## SavedVariables: NodoArmoryDB
+## OptionalDeps: NodoLink, GoonbergTerminal, MarketSync
+## IconTexture: Interface\Icons\INV_Helmet_32
+## Category: Inventory
+## X-License: MIT
+## X-Curse-Project-ID: 
+
+NodoArmory_Guide.lua
+NodoArmory_GuideRoles.lua
+NodoArmory_Core.lua
+NodoArmory_EnchantsRoles.lua
+NodoArmory_Enchants.lua
+NodoArmory_Panel.lua

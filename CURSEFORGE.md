@@ -1,0 +1,44 @@
+Gear and enchant guide right on your character frame for **WoW Forever** – for every class and spec.
+
+## Features
+
+- **Upgrades per slot:** right-click a slot on the character frame to see every item of your spec's best-in-slot list that fits it, best first, compared with what you wear (stat differences per column)
+- **Your role's stats:** healer, caster, melee, hunter and tank columns and weights – choose the spec with the gear button
+- **Where it drops:** source icon per item (boss, quest, profession, world drop …); a click opens it in *Forever Dungeon Journal* or *AtlasLoot*
+- **Crafted items:** profession, whether you know the recipe, the materials with what you have and what they cost
+- **Enchants tab:** every enchant, arcanum and armor kit for the slot with its stats, source and cost; BiS and best value per gold are marked, the one on your item is framed
+- **Craft or buy:** armor kits, spikes, counterweights and scopes show the AH price and the materials to make them
+- **AH prices** from whichever is newest: NodoLink scans, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync* – all optional
+- **Badges** on the character frame: see at a glance which of your items are already BiS
+- **Tooltips:** a comparison line on every item, and "Enchanted:" set apart in gold
+
+## Commands
+
+| Command | Action |
+| --- | --- |
+| `/na` | Show / hide the window |
+| `/na tooltip` | Comparison line on item tooltips on / off |
+| `/na scale 1.2` | Window scale (0.6 – 1.6) |
+
+## In the window
+
+| Click | Action |
+| --- | --- |
+| Source icon | Open the source in Dungeon Journal / AtlasLoot |
+| Item / enchant icon | Wowhead link to copy |
+| Shift-click | Link the item in chat |
+| Ctrl-click | Try it on |
+
+## Notes
+
+The gear and enchant lists are built from the WoW Forever class guides on Wowhead and the item and spell data of the game. Treat them as a starting point, not as the law – your raid and your playstyle decide.
+
+What changed in each version is in the file changelog.
+
+## Feedback
+
+Found a bug or have an idea? Leave a comment on this page or open an issue on [GitHub](https://github.com/schweigerchristian/wow-forever-nodoarmory/issues), where you also find the source code.
+
+## License
+
+MIT © Nodormi
