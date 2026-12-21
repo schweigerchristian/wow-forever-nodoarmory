@@ -323,7 +323,7 @@ local function sourceLines(e, info, lines)
         local have = C_Item.GetItemCount(mid, true) or 0
         local p = ns.ahPrice(mid)
         if p then total = total + p * need else complete = false end
-        parts[#parts + 1] = string.format("%dx %s%s%s", need, C_Item.GetItemNameByID(mid) or ("item " .. mid),
+        parts[#parts + 1] = string.format("%dx %s%s%s", need, ns.matName(mid),
           have > 0 and ((have >= need and " |cff40ff40(" or " |cffffd100(") .. have .. ")|r") or "",
           p and (" " .. ns.money(p * need)) or "")
       end
@@ -331,7 +331,9 @@ local function sourceLines(e, info, lines)
       lines[#lines + 1] = "Materials: " .. (complete and "" or ">= ") .. ns.money(total)
     end
   else
-    lines[#lines + 1] = (ns.SRC[e.src] or e.src) .. ": " .. e.where
+    local label = ns.SRC[e.src] or e.src
+    -- "World drop (BoE): World drop" says it twice
+    lines[#lines + 1] = (e.where and e.where ~= "" and not label:find(e.where, 1, true)) and (label .. ": " .. e.where) or label
   end
   if e.guide == "W" then lines[#lines] = lines[#lines] .. "   |cff99aabb(found via Wowhead item search)|r"
   elseif e.guide ~= "R" and not (ns.spec and e.guide == ns.spec.list) then lines[#lines] = lines[#lines] .. "   |cff66bbff(" .. (ns.guideNames[e.guide] or "") .. " guide)|r" end

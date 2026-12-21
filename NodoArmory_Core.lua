@@ -471,6 +471,15 @@ function ns.ahPrice(id)
   if bp then return bp, bq or 0, bt, bn end
 end
 
+-- a material's name; one the client hasn't loaded yet is requested (GET_ITEM_INFO_RECEIVED then
+-- redraws the window) and shown as "..." meanwhile
+function ns.matName(id)
+  local n = C_Item.GetItemNameByID(id)
+  if n then return n end
+  pcall(C_Item.RequestLoadItemDataByID, id)
+  return "|cff808080...|r"
+end
+
 function ns.ahScanDate() local _, d = marketItems(); return d end
 
 -- footer: which price sources are there and how fresh they are (short: it shares the line with the hints)
