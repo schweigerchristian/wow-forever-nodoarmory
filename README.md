@@ -6,12 +6,18 @@
 
 Gear and enchant guide right on your character frame for **WoW Forever** (Interface 16001) – for every class and spec.
 
+![Items](docs/items.png)
+
 - Right-click a slot on the character frame: every item of your spec's BiS list for that slot, best first, compared with what you wear
 - Source per item (boss, quest, profession …), a click opens it in Forever Dungeon Journal or AtlasLoot
 - Crafted items with recipe status and materials (what you have, what it costs)
 - Enchants tab: every enchant, arcanum and armor kit with stats, source and cost; BiS and best value per gold marked
 - AH prices from the newest of NodoLink, Goonberg Terminal (incl. Goonberg Data) and MarketSync – all optional
 - BiS badges on the character frame, a comparison line on item tooltips
+
+![Enchants](docs/enchants.png)
+
+![Craft or buy](docs/craft-or-buy.png)
 
 ## Install
 

@@ -1,5 +1,7 @@
 Gear and enchant guide right on your character frame for **WoW Forever** – for every class and spec.
 
+![Items](https://raw.githubusercontent.com/schweigerchristian/wow-forever-nodoarmory/main/docs/items.png)
+
 ## Features
 
 - **Upgrades per slot:** right-click a slot on the character frame to see every item of your spec's best-in-slot list that fits it, best first, compared with what you wear (stat differences per column)
@@ -11,6 +13,10 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 - **AH prices** from whichever is newest: NodoLink scans, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync* – all optional
 - **Badges** on the character frame: see at a glance which of your items are already BiS
 - **Tooltips:** a comparison line on every item, and "Enchanted:" set apart in gold
+
+![Enchants](https://raw.githubusercontent.com/schweigerchristian/wow-forever-nodoarmory/main/docs/enchants.png)
+
+![Craft or buy](https://raw.githubusercontent.com/schweigerchristian/wow-forever-nodoarmory/main/docs/craft-or-buy.png)
 
 ## Commands
 
