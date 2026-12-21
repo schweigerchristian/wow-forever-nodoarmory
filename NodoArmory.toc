@@ -9,7 +9,7 @@
 ## IconTexture: Interface\Icons\INV_Helmet_32
 ## Category: Inventory
 ## X-License: MIT
-## X-Curse-Project-ID: 
+## X-Curse-Project-ID: 1891542
 
 NodoArmory_Guide.lua
 NodoArmory_GuideRoles.lua
