@@ -1,5 +1,7 @@
 # NodoArmory
 
+<img src="docs/logo.jpg" alt="NodoArmory" width="160" align="right">
+
 [![Release](https://img.shields.io/github/v/release/schweigerchristian/wow-forever-nodoarmory)](../../releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![WoW Forever](https://img.shields.io/badge/WoW%20Forever-16001-orange)
