@@ -1198,7 +1198,7 @@ SlashCmdList.NODOARMORY = function(arg)
   if arg == "scanbutton" then ns.toggleScanButton(); return end
   if arg == "gs" then
     NodoArmoryDB.gearScore = NodoArmoryDB.gearScore == false
-    print("|cffffd100NodoArmory:|r GearScore " .. (NodoArmoryDB.gearScore and "on" or "off"))
+    print("|cffffd100NodoArmory:|r Gearscore " .. (NodoArmoryDB.gearScore and "on" or "off"))
     ns.refresh()
     return
   end

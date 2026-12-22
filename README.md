@@ -14,11 +14,12 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 - Source per item (boss, quest, profession …), a click opens it in Forever Dungeon Journal or AtlasLoot
 - Crafted items with recipe status and materials (what you have, what it costs)
 - Enchants tab: every enchant, arcanum and armor kit with stats, source and cost; BiS and best value per gold marked
+- **While levelling:** the upgrades you can get now or soon - drops, quest rewards, vendor and crafted items from ForeverDB up to your level + *Max. levels above me* (default +10), only what your class can use and what beats your gear
 - **Upgrades here:** a side tab at the bottom of the character frame lists every upgrade in the dungeon, raid or zone you are in, from all slots, with the boss, quest or vendor
 - Loot window and roll frames: the stat changes next to items that would be an upgrade
 - **Own auction house scan:** a "NodoArmory Scan" button at the auction house reads every listing (lowest price and quantity per item, 14-day history)
 - AH prices from the newest of that scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
-- **GearScore** as an extra indicator for every spec: total bottom right on the character frame, a GS column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match (`/na gs` turns it off)
+- **Gearscore** as an extra indicator for every spec: total bottom right on the character frame, a GS column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match (`/na gs` turns it off)
 - Pre-BiS badges on the character frame (the guides' best in slot before raids), a comparison line on item tooltips
 
 ![Enchants](docs/enchants.png)
@@ -53,7 +54,7 @@ Options → AddOns → NodoArmory, or the gear button in the window: spec, scale
 | `/na` | Show / hide the window |
 | `/na scan` | Scan the auction house (auction house open; same as the Scan button) |
 | `/na scanbutton` | Scan button at the auction house on / off |
-| `/na gs` | GearScore on / off |
+| `/na gs` | Gearscore on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
 | `/na scale 1.2` | Window scale (0.6 – 1.6), also in the settings |
 
@@ -69,4 +70,4 @@ MIT © Nodormi
 
 ## Credits
 
-The GearScore formula and its constants follow [TacoTip](https://www.curseforge.com/wow/addons/tacotip-gearscore) (GearScoreLite formula), MIT License, Copyright (C) kebabstorm (original TacoTip), Copyright (C) 2026 AcidBomb. Item sources come from [ForeverDB](https://www.curseforge.com/wow/addons/forever-db) at runtime.
+The Gearscore formula and its constants follow [TacoTip](https://www.curseforge.com/wow/addons/tacotip-gearscore) (GearScoreLite formula), MIT License, Copyright (C) kebabstorm (original TacoTip), Copyright (C) 2026 AcidBomb. Item sources come from [ForeverDB](https://www.curseforge.com/wow/addons/forever-db) at runtime.
