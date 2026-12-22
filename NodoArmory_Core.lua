@@ -1155,7 +1155,6 @@ SlashCmdList.NODOARMORY = function(arg)
     print("|cffffd100NodoArmory:|r scale " .. NodoArmoryDB.scale)
     return
   end
-  if arg == "ej" then ns.probeJournal(); return end
   if arg == "dump" then
     if not (CharacterFrame and CharacterFrame:IsShown()) then
       print("|cffffd100NodoArmory:|r open your character frame first, then /na dump")
@@ -1413,54 +1412,3 @@ f:SetScript("OnEvent", function(_, event, rollID)
     end
   end)
 end)
-
--- "/na ej": does this client's own Encounter Journal know the loot of dungeons and raids?
--- Records tiers, instances, encounters and how many loot items each has (NodoArmoryDB.ej).
-function ns.probeJournal()
-  local out = { time = date("%Y-%m-%d %H:%M:%S"), tiers = {}, api = {
-    EJ_GetNumTiers = type(EJ_GetNumTiers), EJ_GetInstanceByIndex = type(EJ_GetInstanceByIndex),
-    EJ_GetNumLoot = type(EJ_GetNumLoot), GetLootInfoByIndex = C_EncounterJournal and type(C_EncounterJournal.GetLootInfoByIndex),
-    SetSlotFilter = C_EncounterJournal and type(C_EncounterJournal.SetSlotFilter), EJ_SetLootFilter = type(EJ_SetLootFilter) } }
-  if not (EJ_GetInstanceByIndex and EJ_SelectInstance) then
-    NodoArmoryDB.ej = out; print("|cffffd100NodoArmory:|r no Encounter Journal API in this client"); return
-  end
-  pcall(EJ_SetLootFilter, 0, 0)
-  if C_EncounterJournal and C_EncounterJournal.SetSlotFilter and Enum and Enum.ItemSlotFilterType then
-    pcall(C_EncounterJournal.SetSlotFilter, Enum.ItemSlotFilterType.NoFilter)
-  end
-  local tiers = (EJ_GetNumTiers and EJ_GetNumTiers()) or 1
-  local totalLoot = 0
-  for tier = 1, tiers do
-    if EJ_SelectTier then pcall(EJ_SelectTier, tier) end
-    local t = { tier = tier, name = EJ_GetTierInfo and EJ_GetTierInfo(tier) or nil, instances = {} }
-    for _, raid in ipairs({ false, true }) do
-      for i = 1, 100 do
-        local ok, instID, name = pcall(EJ_GetInstanceByIndex, i, raid)
-        if not ok or not instID then break end
-        pcall(EJ_SelectInstance, instID)
-        local inst = { id = instID, name = name, raid = raid, encounters = {} }
-        local mapID = select(10, EJ_GetInstanceInfo(instID))
-        inst.mapID = mapID
-        for e = 1, 40 do
-          local okE, encName, _, encID = pcall(EJ_GetEncounterInfoByIndex, e, instID)
-          if not okE or not encName then break end
-          pcall(EJ_SelectEncounter, encID)
-          local n = EJ_GetNumLoot and EJ_GetNumLoot() or 0
-          local sample = {}
-          for k = 1, math.min(n, 3) do
-            local info = C_EncounterJournal and C_EncounterJournal.GetLootInfoByIndex and C_EncounterJournal.GetLootInfoByIndex(k)
-            if info then sample[#sample + 1] = (info.itemID or "?") .. ":" .. (info.name or "") end
-          end
-          local _, _, _, _, _, _, npcID = EJ_GetCreatureInfo and EJ_GetCreatureInfo(1, encID)
-          inst.encounters[#inst.encounters + 1] = { id = encID, name = encName, loot = n, sample = sample, npc = npcID }
-          totalLoot = totalLoot + n
-        end
-        t.instances[#t.instances + 1] = inst
-      end
-    end
-    out.tiers[#out.tiers + 1] = t
-  end
-  out.totalLoot = totalLoot
-  NodoArmoryDB.ej = out
-  print(("|cffffd100NodoArmory:|r Encounter Journal: %d loot entries recorded - /reload to save"):format(totalLoot))
-end
