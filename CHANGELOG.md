@@ -3,6 +3,7 @@
 ## 0.13.2
 
 - Levelling: items without a required level (e.g. the tier 0.5 sets) no longer show up at every level; they count from their item level - 5
+- The same for new Forever items listed as level 1 although their item level is far higher (e.g. Greatflank Flayer)
 
 ## 0.13.1
 

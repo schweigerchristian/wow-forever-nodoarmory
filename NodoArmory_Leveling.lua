@@ -28,12 +28,15 @@ function ns.levelCap()
   return math.min(60, (UnitLevel("player") or 1) + above)
 end
 
--- the level from which an item is worth looking at: its required level; items without one
--- (e.g. the tier 0.5 sets, made for level 60) count from their item level - 5, the usual gap
--- between item level and required level. ForeverDB first, else the client.
+-- the level from which an item is worth looking at: its required level. Items without one (the
+-- tier 0.5 sets) or with one far below their item level (new Forever items listed as level 1,
+-- e.g. Greatflank Flayer, item level 60) count from their item level - 5, the usual gap between
+-- item level and required level. ForeverDB first, else the client.
+local MAX_GAP = 15
 local function effectiveLevel(req, ilvl)
-  if req and req > 0 then return req end
-  if ilvl and ilvl > 0 then return math.max(1, ilvl - 5) end
+  if ilvl and ilvl > 0 and (not req or req <= 0 or ilvl - req > MAX_GAP) then
+    return math.min(60, math.max(1, req or 0, ilvl - 5))   -- never above the level cap
+  end
   return req
 end
 
