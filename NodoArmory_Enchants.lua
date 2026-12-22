@@ -1,5 +1,5 @@
 -- NodoArmory: "Enchants" tab of a slot. Every enchant, arcanum and armor kit that gives a healer
--- something on that slot, with reagents and prices from NodoLink's last auction house scan.
+-- something on that slot, with reagents and prices from the last auction house scan.
 --   BiS        = most healing-equivalent, whatever it costs (utility-only slot: Wowhead's pick)
 --   Best value = most healing-equivalent per gold (complete prices first)
 -- Recipes, reagents and enchant ids: Wowhead WoW Forever, patch 1.60.1. "Wowhead guide" line:

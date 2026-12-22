@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0
+
+- Own auction house scan: a **NodoArmory Scan** button below the auction house window (or `/na scan`) reads every listing - lowest price and quantity per item, with a 14-day history per realm and faction. No other addon needed for AH prices any more
+- Prices: the newest of the own scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
+- `/na scanbutton` hides or shows the Scan button; closing the auction house stops a running scan
+
 ## 0.11.0
 
 - New side tab at the bottom of the character frame: **Upgrades here** - every upgrade you can get in the dungeon, raid or zone you are in, from all slots, best gain first, with the boss, quest or vendor

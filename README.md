@@ -16,7 +16,8 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 - Enchants tab: every enchant, arcanum and armor kit with stats, source and cost; BiS and best value per gold marked
 - **Upgrades here:** a side tab at the bottom of the character frame lists every upgrade in the dungeon, raid or zone you are in, from all slots, with the boss, quest or vendor
 - Loot window and roll frames: the stat changes next to items that would be an upgrade
-- AH prices from the newest of NodoLink, Goonberg Terminal (incl. Goonberg Data) and MarketSync – all optional
+- **Own auction house scan:** a "NodoArmory Scan" button at the auction house reads every listing (lowest price and quantity per item, 14-day history)
+- AH prices from the newest of that scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
 - BiS badges on the character frame, a comparison line on item tooltips
 
 ![Enchants](docs/enchants.png)
@@ -26,7 +27,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 ## Requirements
 
 - **[ForeverDB](https://www.curseforge.com/wow/addons/forever-db)** (forever-db) - where items come from. The CurseForge app installs it with NodoArmory. It loads only when NodoArmory needs it. Note: ForeverDB includes a collector that records data the database is missing and shares it; `/dbc off` turns it off.
-- Optional: Forever Dungeon Journal and AtlasLoot Classic (source links, and places ForeverDB doesn't know yet), NodoLink / Goonberg Terminal / MarketSync (AH prices)
+- Optional: Forever Dungeon Journal and AtlasLoot Classic (source links, and places ForeverDB doesn't know yet), Goonberg Terminal / MarketSync (more AH prices)
 
 ## Install
 
@@ -45,6 +46,8 @@ git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoA
 | Command | Action |
 | --- | --- |
 | `/na` | Show / hide the window |
+| `/na scan` | Scan the auction house (auction house open; same as the Scan button) |
+| `/na scanbutton` | Scan button at the auction house on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
 | `/na scale 1.2` | Window scale (0.6 – 1.6) |
 

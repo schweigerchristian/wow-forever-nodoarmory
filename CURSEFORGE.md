@@ -10,7 +10,8 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 - **Crafted items:** profession, whether you know the recipe, the materials with what you have and what they cost
 - **Enchants tab:** every enchant, arcanum and armor kit for the slot with its stats, source and cost; BiS and best value per gold are marked, the one on your item is framed
 - **Craft or buy:** armor kits, spikes, counterweights and scopes show the AH price and the materials to make them
-- **AH prices** from whichever is newest: NodoLink scans, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync* – all optional
+- **Own auction house scan:** the *NodoArmory Scan* button at the auction house reads every listing - lowest price and quantity of each item
+- **AH prices** from whichever is newest: that scan, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync*
 - **Upgrades here:** a side tab at the bottom of the character frame shows every upgrade you can get in the dungeon, raid or zone you are in - from all slots, best gain first, with the boss (and drop chance), quest or vendor
 - **Loot and rolls:** items that would be an upgrade show the stat changes right next to them in the loot window and the roll frames
 - **Badges** on the character frame: see at a glance which of your items are already BiS
@@ -23,13 +24,15 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 ## Requirements
 
 - **ForeverDB** (forever-db) - where items come from; installed automatically by the CurseForge app, loaded only when NodoArmory needs it. ForeverDB includes a collector that records data the database is missing and shares it - `/dbc off` turns it off.
-- Optional: *Forever Dungeon Journal* and *AtlasLoot Classic* fill in places ForeverDB doesn't know yet; *NodoLink*, *Goonberg Terminal* or *MarketSync* for AH prices.
+- Optional: *Forever Dungeon Journal* and *AtlasLoot Classic* fill in places ForeverDB doesn't know yet; *Goonberg Terminal* or *MarketSync* for more AH prices.
 
 ## Commands
 
 | Command | Action |
 | --- | --- |
 | `/na` | Show / hide the window |
+| `/na scan` | Scan the auction house (auction house open; same as the Scan button) |
+| `/na scanbutton` | Scan button at the auction house on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
 | `/na scale 1.2` | Window scale (0.6 – 1.6) |
 

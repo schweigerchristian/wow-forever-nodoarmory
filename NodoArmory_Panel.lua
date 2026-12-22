@@ -434,10 +434,10 @@ local function listRow(n, y, x, base, worn, level, subText)
     else txt = "|cff555555?|r" end
     place(r.vals[k], DX.stats + (k - 1) * STATW, LINE1 - 3, STATW, txt)
   end
-  -- AH: price and how many are listed (or where the price comes from when it isn't NodoLink's scan)
+  -- AH: price and how many are listed (or where the price comes from when it isn't the own scan)
   local _, qty, seenAt, srcName
   if not x.pair then _, qty, seenAt, srcName = ns.ahPrice(x.e.id) end
-  local note = (srcName and srcName ~= "NodoLink scan") and (srcName .. (seenAt and (", " .. ns.age(seenAt)) or ""))
+  local note = (srcName and srcName ~= "AH scan") and (srcName .. (seenAt and (", " .. ns.age(seenAt)) or ""))
     or ((qty and qty > 0) and (qty .. " in AH")) or nil
   place(r.price, DX.price, LINE1 - 3, PRICE_W, (isWorn or price == 0) and "|cff555555-|r"
     or (priced and ns.money(price) or (">= " .. ns.money(price))) .. (note and ("  |cffaaaaaa" .. note .. "|r") or ""))

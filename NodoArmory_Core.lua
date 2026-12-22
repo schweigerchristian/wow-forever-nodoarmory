@@ -1,4 +1,4 @@
--- NodoArmory core: slots, stat parsing, comparisons, AH prices (from NodoLink), tooltip line
+-- NodoArmory core: slots, stat parsing, comparisons, AH prices, tooltip line
 local ADDON, ns = ...
 
 local function secret(v) return issecretvalue and issecretvalue(v) end
@@ -394,14 +394,19 @@ function ns.equippedRank(slot)
 end
 
 ---------------------------------------------------------------------------
--- Prices and recipes from NodoLink's last sync (if installed)
+-- Prices: NodoArmory's own auction house scan (NodoArmory_Scan.lua), Goonberg, MarketSync
 ---------------------------------------------------------------------------
 local function marketItems()
-  local db = NodoLinkDB
-  if type(db) ~= "table" or type(db.market) ~= "table" then return nil end
+  local markets = NodoArmoryDB and NodoArmoryDB.market
+  if type(markets) ~= "table" or not next(markets) then
+    markets = type(NodoLinkDB) == "table" and NodoLinkDB.market   -- scans from before 0.12.0
+  end
+  if type(markets) ~= "table" then return nil end
+  local mine = ns.marketKey and markets[ns.marketKey()]
+  if type(mine) == "table" and mine.items then return mine.items, mine.lastScanDate, mine end
   local faction = UnitFactionGroup("player") or ""
   local fallback
-  for key, m in pairs(db.market) do
+  for key, m in pairs(markets) do
     if type(m) == "table" and m.items then
       if key:sub(-#faction - 1) == "-" .. faction then return m.items, m.lastScanDate, m end
       fallback = fallback or m
@@ -410,11 +415,11 @@ local function marketItems()
   if fallback then return fallback.items, fallback.lastScanDate, fallback end
 end
 
--- Price sources, newest wins: NodoLink's own scan (lowest buyout), and, when installed,
+-- Price sources, newest wins: the own scan (lowest buyout), and, when installed,
 -- Goonberg Terminal (own scans + guildmates' scans + Goonberg Data's daily Blizzard prices;
 -- its market price = average of the cheapest 15 % of units) and MarketSync (own + guild sync).
 -- Both are read through their own functions; a failing call is ignored.
--- NodoLink stores the day an item was last seen ("YYYY-MM-DD"); the scan time when that is the
+-- The scan stores the day an item was last seen ("YYYY-MM-DD"); the scan time when that is the
 -- day of the last scan, else noon of that day
 local function dayTime(day, market)
   if type(day) ~= "string" then return nil end
@@ -423,7 +428,7 @@ local function dayTime(day, market)
   if y then return time({ year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = 12 }) end
 end
 
-local function fromNodoLink(id)
+local function fromScan(id)
   local items, _, market = marketItems()
   local m = items and items[id]
   if m and m.min and m.min > 0 then return m.min, m.qty or 0, dayTime(m.seen, market) end
@@ -458,7 +463,7 @@ local function fromMarketSync(id)
 end
 
 ns.PRICE_SOURCES = {
-  { key = "nodolink", name = "NodoLink scan", get = fromNodoLink },
+  { key = "scan", name = "AH scan", get = fromScan },
   { key = "goonberg", name = "Goonberg", get = fromGoonberg },
   { key = "marketsync", name = "MarketSync", get = fromMarketSync },
 }
@@ -491,9 +496,9 @@ function ns.priceSourcesText()
   local scan = ns.ahScanDate()
   if scan then
     local _, mo, d, h, mi = tostring(scan):match("(%d+)-(%d+)-(%d+)%s+(%d+):(%d+)")
-    parts[#parts + 1] = "NodoLink " .. (d and (d .. "." .. mo .. ". " .. h .. ":" .. mi) or scan)
+    parts[#parts + 1] = "Scan " .. (d and (d .. "." .. mo .. ". " .. h .. ":" .. mi) or scan)
   else
-    parts[#parts + 1] = "|cff808080no NodoLink scan|r"
+    parts[#parts + 1] = "|cff808080no scan yet (Scan button at the AH)|r"
   end
   local G = _G.GoonbergTerminal
   if type(G) == "table" then
@@ -508,6 +513,11 @@ end
 
 -- the recipe item ("Pattern: X", "Plans: X", "Formula: X") in the AH, looked up by name
 local recipeByName
+function ns.onMarketChanged()
+  recipeByName = nil
+  if ns.refreshSoon then ns.refreshSoon() end
+end
+
 function ns.recipeOffer(itemName)
   if not itemName then return nil end
   if not recipeByName then
@@ -1163,6 +1173,11 @@ SlashCmdList.NODOARMORY = function(arg)
     end
     return
   end
+  if arg == "scan" or arg == "scan full" then
+    ns.startScan(arg == "scan full")
+    return
+  end
+  if arg == "scanbutton" then ns.toggleScanButton(); return end
   if arg == "tooltip" then
     NodoArmoryDB.tooltip = not NodoArmoryDB.tooltip
     print("|cffffd100NodoArmory:|r tooltip line " .. (NodoArmoryDB.tooltip and "on" or "off"))
