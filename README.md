@@ -10,7 +10,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 
 ![Items](docs/items.png)
 
-- Right-click a slot on the character frame: every item of your spec's BiS list for that slot, best first, compared with what you wear
+- Right-click a slot on the character frame: every item of your spec's gear list for that slot, best first, compared with what you wear
 - Source per item (boss, quest, profession …), a click opens it in Forever Dungeon Journal or AtlasLoot
 - Crafted items with recipe status and materials (what you have, what it costs)
 - Enchants tab: every enchant, arcanum and armor kit with stats, source and cost; BiS and best value per gold marked
@@ -18,7 +18,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 - Loot window and roll frames: the stat changes next to items that would be an upgrade
 - **Own auction house scan:** a "NodoArmory Scan" button at the auction house reads every listing (lowest price and quantity per item, 14-day history)
 - AH prices from the newest of that scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
-- BiS badges on the character frame, a comparison line on item tooltips
+- Pre-BiS badges on the character frame (the guides' best in slot before raids), a comparison line on item tooltips
 
 ![Enchants](docs/enchants.png)
 

@@ -58,7 +58,7 @@ function ns.copyLink(id) ns.copyURL("https://www.wowhead.com/forever/item=" .. i
 local function rankText(rank)
   local col = rank:find("BiS") and "|cffff8000" or rank:find("Great") and "|cff1eff00"
     or (rank:find("Alt") or rank:find("Good")) and "|cff66bbff" or rank:find("List") and "|cffdddddd" or "|cffaaaaaa"
-  return col .. rank .. "|r"
+  return col .. ns.rankLabel(rank) .. "|r"
 end
 
 -- value used for sorting and "next step": the weighted stats of the spec's role (see ns.ROLES)
@@ -160,7 +160,7 @@ local function bigIcon(row)
   b.frame:SetAllPoints()
   b.frame:SetTexture("Interface\\Common\\WhiteIconFrame")
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-  b.badge = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")   -- "BiS", top right
+  b.badge = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")   -- "Pre-BiS", top right
   b.badge:SetPoint("TOPRIGHT", 2, 1)
   b.check = b:CreateTexture(nil, "OVERLAY", nil, 2)                       -- worn / on your item
   b.check:SetSize(16, 16)
@@ -375,7 +375,7 @@ local function fillPin(i, y, id, slot, stats, label)
   p:SetPoint("TOPLEFT", 0, -y); p:SetPoint("RIGHT", panel.pin, "RIGHT")
   local e = id and ns.guideEntry(id)
   if slot ~= false then
-    setItemIcon(p, 1, id, slot, -2, isBiS(e) and "|cffff8000BiS|r" or nil, false)
+    setItemIcon(p, 1, id, slot, -2, isBiS(e) and "|cffff8000Pre-BiS|r" or nil, false)
     itemSource(p, 1, LINE1, e, id)
     setName(p, 1, LINE1, id and nameOf(id, e) or "|cff9d9d9dnothing equipped|r")
     local wi = id and ns.info(id) or {}
@@ -413,7 +413,7 @@ local function listRow(n, y, x, base, worn, level, subText)
   for i, p in ipairs(parts) do
     local top = -(i - 1) * (ICON + 4)
     local w = worn[p.e.id]
-    setItemIcon(r, i, p.e.id, nil, top - 2, isBiS(p.e) and "|cffff8000BiS|r" or nil, w)
+    setItemIcon(r, i, p.e.id, nil, top - 2, isBiS(p.e) and "|cffff8000Pre-BiS|r" or nil, w)
     itemSource(r, i, top + LINE1, p.e, p.e.id)
     setName(r, i, top + LINE1, nameOf(p.e.id, p.e))
     req = math.max(req, p.info.req or 0)
@@ -563,7 +563,7 @@ local function updateBadges()
       local rank = NodoArmoryDB.badges ~= false and ns.equippedRank(s.id) or nil
       b.tex:SetTexture(nil); b.tex:SetVertexColor(1, 1, 1); b.text:SetText("")
       if rank == "BiS" then
-        b.text:SetText("|cffff8000BiS|r")
+        b.text:SetText("|cffff8000Pre-BiS|r")
       elseif rank and rank ~= "up" then
         b.tex:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
       elseif rank == "up" then

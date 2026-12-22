@@ -384,6 +384,10 @@ ns.EQUIP_SLOTS = EQUIP_SLOTS
 ---------------------------------------------------------------------------
 -- Rank of what you wear
 ---------------------------------------------------------------------------
+-- The guides' "BiS" is pre-raid best in slot: raid items found through the item search
+-- (Hyjal Summit, Barrow Deeps …) can be better, so it is shown as "Pre-BiS"
+function ns.rankLabel(rank) return (rank:gsub("^BiS", "Pre-BiS")) end
+
 function ns.equippedRank(slot)
   local s = ns.slotById[slot]
   local id = GetInventoryItemID("player", slot)
@@ -593,7 +597,7 @@ local function addTooltipLines(tooltip, data)
   if hit then
     local r = hit.entry.rank
     local col = r:find("BiS") and "|cffff8000" or (r:find("Great") and "|cff1eff00" or "|cffaaaaaa")
-    tooltip:AddLine("|cffffd100NodoArmory:|r " .. col .. r .. "|r for " .. (slotInfo and slotInfo.label or "?")
+    tooltip:AddLine("|cffffd100NodoArmory:|r " .. col .. ns.rankLabel(r) .. "|r for " .. (slotInfo and slotInfo.label or "?")
       .. " |cff999999- " .. (ns.SRC[hit.entry.src] or "") .. ", " .. hit.entry.where .. "|r", 1, 1, 1, true)
   end
 
@@ -1096,7 +1100,7 @@ function ns.upgradeText(link)
     if d and d ~= 0 then parts[#parts + 1] = ns.fmtDelta(d, st[1]) .. " " .. st[2] end
   end
   local hit = ns.guideIndex[id]
-  local tag = hit and hit.entry.rank:find("BiS") and not hit.entry.rank:find("Pre") and "|cffff8000BiS|r  " or ""
+  local tag = hit and hit.entry.rank:find("BiS") and not hit.entry.rank:find("Pre") and "|cffff8000Pre-BiS|r  " or ""
   return tag .. table.concat(parts, "  "), gain
 end
 
