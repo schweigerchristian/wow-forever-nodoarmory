@@ -20,3 +20,4 @@ NodoArmory_Recipes.lua
 NodoArmory_EnchantsRoles.lua
 NodoArmory_Enchants.lua
 NodoArmory_Panel.lua
+NodoArmory_Settings.lua

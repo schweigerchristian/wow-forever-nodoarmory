@@ -527,7 +527,7 @@ local function detail()
   local extra = (selected == 16) and (is2H(GetInventoryItemID("player", 16)) and " (two-handers)" or " (one-handers)") or ""
   panel.title2:SetText(ns.hasList and (label .. extra .. " - every wearable item of the " .. (ns.spec and ns.spec.name or "")
       .. " guide, best " .. ns.role.main .. " first")
-    or ("|cffff8040No gear list for " .. (ns.spec and ns.spec.name or "this spec") .. " (gear button: change spec)|r"))
+    or ("|cffff8040No gear list for " .. (ns.spec and ns.spec.name or "this spec") .. " (gear button: settings, choose your spec)|r"))
 
   local base = viewBase(selected)
   local worn = wornSet(selected)
@@ -584,16 +584,34 @@ local function updateBadges()
       b:SetShown(rank ~= nil)
     end
   end
-  -- your GearScore and average item level, above the weapon slots
-  local anchor = CharacterSecondaryHandSlot or CharacterMainHandSlot
-  if anchor then
-    if not ns.gsText then
-      ns.gsText = anchor:GetParent():CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-      ns.gsText:SetPoint("BOTTOM", anchor, "TOP", 0, 8)
+  -- your GearScore: bottom right of the character frame, level with the weapon slots
+  local right, weapons = CharacterTrinket1Slot, CharacterSecondaryHandSlot
+  if right and weapons then
+    local box = ns.gsBox
+    if not box then
+      box = CreateFrame("Frame", nil, right:GetParent())
+      box:SetSize(90, 20)
+      box.text = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
+      box.text:SetPoint("RIGHT")
+      box:EnableMouse(true)
+      box:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("GearScore " .. (self.gs or "?"))
+        GameTooltip:AddLine("Average item level " .. (self.ilvl or "?"), 1, 1, 1)
+        GameTooltip:AddLine("Item level, quality and slot of your gear (TacoTip formula) - says nothing about your spec's stats.", 0.7, 0.7, 0.7, true)
+        GameTooltip:Show()
+      end)
+      box:SetScript("OnLeave", GameTooltip_Hide)
+      ns.gsBox = box
     end
-    local gs, ilvl = nil, nil
+    local gs, ilvl
     if NodoArmoryDB.gearScore ~= false then gs, ilvl = ns.playerGS() end
-    ns.gsText:SetText(gs and ("GearScore " .. ns.gsTotalColor(gs) .. gs .. "|r  |cffaaaaaaiLvl " .. ilvl .. "|r") or "")
+    box.gs, box.ilvl = gs, ilvl
+    local wb, rb = weapons:GetBottom(), right:GetBottom()
+    box:ClearAllPoints()
+    box:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", 0, (wb and rb) and (wb - rb) or -46)
+    box.text:SetText(gs and ("GS " .. ns.gsTotalColor(gs) .. gs .. "|r") or "")
+    box:SetShown(gs ~= nil)
   end
 end
 
@@ -775,7 +793,7 @@ local function enchantView()
   local curID, curText = ns.currentEnchant(selected)
   local list, bis, best, partial, guide = {}, nil, nil, false, nil
   local blocked
-  if not ns.hasList then blocked = "No gear list for this spec (gear button: change spec)."
+  if not ns.hasList then blocked = "No gear list for this spec (gear button: settings, choose your spec)."
   elseif not ns.enchantSlotKnown(selected) then blocked = "This slot cannot be enchanted."
   elseif not link then blocked = "Nothing equipped in this slot."
   else list, bis, best, partial, guide = ns.enchantOptions(selected) end
@@ -1124,7 +1142,7 @@ local function build()
   panel.pinRows, panel.pinH = {}, 40
   panel.pin:Hide()
 
-  -- gear button: choose the spec whose gear list is used
+  -- gear button: NodoArmory's settings (spec, scale, GearScore …) in Blizzard's options
   panel.gear = CreateFrame("Button", nil, panel)
   panel.gear:SetSize(18, 18)
   panel.gear:SetPoint("TOPRIGHT", -30, -7)
@@ -1133,11 +1151,11 @@ local function build()
   panel.gear:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
     GameTooltip:AddLine("Spec: " .. (ns.spec and ns.spec.name or "?"))
-    GameTooltip:AddLine("Click: choose the spec whose gear list is shown", 1, 1, 1)
+    GameTooltip:AddLine("Click: settings - spec, size, GearScore …", 1, 1, 1)
     GameTooltip:Show()
   end)
   panel.gear:SetScript("OnLeave", GameTooltip_Hide)
-  panel.gear:SetScript("OnClick", function(self) ns.specMenu(self) end)
+  panel.gear:SetScript("OnClick", function() ns.openSettings() end)
 
   -- weapon tabs (slot views of main hand / off hand only)
   panel.tabs = CreateFrame("Frame", nil, panel)
@@ -1212,6 +1230,7 @@ function ns.toggle()
 end
 
 local function chooseSpec(key)
+  if ns.spec and ns.spec.key == key then return end
   ns.setSpec(key)
   selected = viewSlot(selected)
   ns.refresh()
@@ -1219,25 +1238,7 @@ local function chooseSpec(key)
     .. (ns.hasList and "" or " - no list for this spec yet"))
 end
 
-function ns.specMenu(owner)
-  local specs = ns.classSpecs()
-  if MenuUtil and MenuUtil.CreateContextMenu then
-    MenuUtil.CreateContextMenu(owner, function(_, root)
-      root:CreateTitle("Gear list for spec")
-      for _, sp in ipairs(specs) do
-        root:CreateRadio(sp.name .. (sp.list and "" or "  |cff888888(no list yet)|r"),
-          function() return ns.spec and ns.spec.key == sp.key end,
-          function() chooseSpec(sp.key) end)
-      end
-    end)
-  else
-    -- no menu API: step to the next spec
-    local cur = 1
-    for i, sp in ipairs(specs) do if ns.spec and sp.key == ns.spec.key then cur = i end end
-    local nxt = specs[cur % #specs + 1]
-    if nxt then chooseSpec(nxt.key) end
-  end
-end
+ns.chooseSpec = chooseSpec
 
 function ns.panelFrame() return panel end
 

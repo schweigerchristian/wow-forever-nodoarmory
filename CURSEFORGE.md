@@ -5,7 +5,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 ## Features
 
 - **Upgrades per slot:** right-click a slot on the character frame to see every item of your spec's best-in-slot list that fits it, best first, compared with what you wear (stat differences per column)
-- **Your role's stats:** healer, caster, melee, hunter and tank columns and weights – choose the spec with the gear button
+- **Your role's stats:** healer, caster, melee, hunter and tank columns and weights – choose the spec in the settings (gear button)
 - **Where it drops:** source icon per item (boss, quest, profession, world drop …); a click opens it in *Forever Dungeon Journal* or *AtlasLoot*
 - **Crafted items:** profession, whether you know the recipe, the materials with what you have and what they cost
 - **Enchants tab:** every enchant, arcanum and armor kit for the slot with its stats, source and cost; BiS and best value per gold are marked, the one on your item is framed
@@ -14,7 +14,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 - **AH prices** from whichever is newest: that scan, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync*
 - **Upgrades here:** a side tab at the bottom of the character frame shows every upgrade you can get in the dungeon, raid or zone you are in - from all slots, best gain first, with the boss (and drop chance), quest or vendor
 - **Loot and rolls:** items that would be an upgrade show the stat changes right next to them in the loot window and the roll frames
-- **GearScore** on top, for every spec: total and item level on the character frame, a *GS* column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match
+- **GearScore** on top, for every spec: total bottom right on the character frame, a *GS* column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match
 - **Badges** on the character frame: see at a glance which of your items are already pre-raid best in slot (*Pre-BiS*, as the class guides rate them)
 - **Tooltips:** a comparison line on every item, and "Enchanted:" set apart in gold
 
@@ -27,6 +27,10 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 - **ForeverDB** (forever-db) - where items come from; installed automatically by the CurseForge app, loaded only when NodoArmory needs it. ForeverDB includes a collector that records data the database is missing and shares it - `/dbc off` turns it off.
 - Optional: *Forever Dungeon Journal* and *AtlasLoot Classic* fill in places ForeverDB doesn't know yet; *Goonberg Terminal* or *MarketSync* for more AH prices.
 
+## Settings
+
+Options → AddOns → NodoArmory, or the gear button in the window: spec, scale, GearScore, tooltip line, badges, right-click, scan button.
+
 ## Commands
 
 | Command | Action |
@@ -36,7 +40,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 | `/na scanbutton` | Scan button at the auction house on / off |
 | `/na gs` | GearScore on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
-| `/na scale 1.2` | Window scale (0.6 – 1.6) |
+| `/na scale 1.2` | Window scale (0.6 – 1.6), also in the settings |
 
 ## In the window
 

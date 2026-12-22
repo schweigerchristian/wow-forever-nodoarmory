@@ -18,7 +18,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 - Loot window and roll frames: the stat changes next to items that would be an upgrade
 - **Own auction house scan:** a "NodoArmory Scan" button at the auction house reads every listing (lowest price and quantity per item, 14-day history)
 - AH prices from the newest of that scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
-- **GearScore** as an extra indicator for every spec: total and item level on the character frame, a GS column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match (`/na gs` turns it off)
+- **GearScore** as an extra indicator for every spec: total bottom right on the character frame, a GS column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match (`/na gs` turns it off)
 - Pre-BiS badges on the character frame (the guides' best in slot before raids), a comparison line on item tooltips
 
 ![Enchants](docs/enchants.png)
@@ -42,6 +42,10 @@ cd "World of Warcraft\_forever_\Interface\AddOns"
 git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoArmory
 ```
 
+## Settings
+
+Options → AddOns → NodoArmory, or the gear button in the window: spec, scale, GearScore, tooltip line, badges, right-click, scan button.
+
 ## Commands
 
 | Command | Action |
@@ -51,7 +55,7 @@ git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoA
 | `/na scanbutton` | Scan button at the auction house on / off |
 | `/na gs` | GearScore on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
-| `/na scale 1.2` | Window scale (0.6 – 1.6) |
+| `/na scale 1.2` | Window scale (0.6 – 1.6), also in the settings |
 
 ## Data
 

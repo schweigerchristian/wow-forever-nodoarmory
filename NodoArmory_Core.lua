@@ -42,7 +42,7 @@ local EQUIP_SLOTS = {
 -- guide lookup: item ID → { g = guide slot, entry = { rank, … } }
 ---------------------------------------------------------------------------
 -- Specs: which gear list and which stat profile (role) are used. Detected from the class,
--- changeable with the gear button. role: heal, caster, melee, hunter, tank.
+-- changeable in the settings (gear button). role: heal, caster, melee, hunter, tank.
 -- school: the spell school whose "+damage" also counts for a caster.
 ---------------------------------------------------------------------------
 ns.SPECS = {
@@ -593,6 +593,16 @@ local function addTooltipLines(tooltip, data)
   local id = data.id
   local _, _, _, equipLoc = C_Item.GetItemInfoInstant(id)
   if not equipLoc or not EQUIP_SLOTS[equipLoc] then return end
+
+  -- GearScore and item level of this item
+  if NodoArmoryDB.gearScore ~= false and ns.itemGS then
+    local _, link = tooltip:GetItem()
+    local gs = ns.itemGS(link or id)
+    local ilvl = select(4, C_Item.GetItemInfo(link or id))
+    if gs and gs > 0 then
+      tooltip:AddLine("GearScore " .. ns.gsItemColor(gs) .. gs .. "|r" .. (ilvl and ("   |cffaaaaaaiLvl " .. ilvl .. "|r") or ""), 1, 0.82, 0)
+    end
+  end
 
   local hit = ns.guideIndex[id]
   local slotInfo = ns.slotById[EQUIP_SLOTS[equipLoc][1]]
