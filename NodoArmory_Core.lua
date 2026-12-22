@@ -618,7 +618,7 @@ local function addTooltipLines(tooltip, data)
     local d = ns.delta(base, cand, st[1])
     if d and d ~= 0 then parts[#parts + 1] = ns.fmtDelta(d, st[1]) .. " " .. st[2] end
   end
-  if NodoArmoryDB.gearScore ~= false and cand.gs and base.gs and cand.gs ~= base.gs then
+  if NodoArmoryDB.gearScore ~= false and NodoArmoryDB.gsTooltip ~= false and cand.gs and base.gs and cand.gs ~= base.gs then
     parts[#parts + 1] = ns.gsDeltaText(cand.gs - base.gs) .. " GS"
   end
   if #parts == 0 then return end
@@ -645,7 +645,7 @@ local function decorateTooltip(tooltip)
   local name = tooltip.GetName and tooltip:GetName()
   if not name or not tooltip.NumLines then return end
   local gsLine
-  if NodoArmoryDB and NodoArmoryDB.gearScore ~= false and ns.itemGS then
+  if NodoArmoryDB and NodoArmoryDB.gearScore ~= false and NodoArmoryDB.gsTooltip ~= false and ns.itemGS then
     local _, link = tooltip:GetItem()
     local gs = link and not secret(link) and ns.itemGS(link)
     if gs then gsLine = "|cffffffffGearScore: " .. gs .. "|r" end
