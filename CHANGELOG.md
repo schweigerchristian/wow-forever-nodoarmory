@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+
+- Levelling: below level 60 every slot also lists the upgrades you can get now or soon - drops, quest rewards, vendor and crafted items from ForeverDB, up to your level + "Max. levels above me" (setting, default +10), only what your class can use and only what beats your gear. The "Upgrades here" tab uses them too
+- The class guides' end-game items only show once they are within that level range; Pre-BiS badges and ranks from level 50
+
 ## 0.12.1
 
 - Item tooltips: "Gearscore: 123" in white right below the enchant (without an enchant: in the same place, before durability)

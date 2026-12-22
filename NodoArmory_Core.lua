@@ -394,6 +394,7 @@ function ns.equippedRank(slot)
   local s = ns.slotById[slot]
   local id = GetInventoryItemID("player", slot)
   if not s or not id or not ns.hasList then return nil end
+  if ns.ranksShown and not ns.ranksShown() then return nil end   -- levelling: no guide ranks yet
   local hit = ns.guideIndex[id]
   if hit and hit.g == s.g then return (hit.entry.rank:gsub(" 2H", "")) end
   return "up"
@@ -596,7 +597,7 @@ local function addTooltipLines(tooltip, data)
 
   local hit = ns.guideIndex[id]
   local slotInfo = ns.slotById[EQUIP_SLOTS[equipLoc][1]]
-  if hit then
+  if hit and ns.ranksShown and ns.ranksShown() then
     local r = hit.entry.rank
     local col = r:find("BiS") and "|cffff8000" or (r:find("Great") and "|cff1eff00" or "|cffaaaaaa")
     tooltip:AddLine("|cffffd100NodoArmory:|r " .. col .. ns.rankLabel(r) .. "|r for " .. (slotInfo and slotInfo.label or "?")
@@ -1131,7 +1132,7 @@ function ns.upgradeText(link)
     if d and d ~= 0 then parts[#parts + 1] = ns.fmtDelta(d, st[1]) .. " " .. st[2] end
   end
   local hit = ns.guideIndex[id]
-  local tag = hit and hit.entry.rank:find("BiS") and not hit.entry.rank:find("Pre") and "|cffff8000Pre-BiS|r  " or ""
+  local tag = hit and (not ns.ranksShown or ns.ranksShown()) and hit.entry.rank:find("BiS") and not hit.entry.rank:find("Pre") and "|cffff8000Pre-BiS|r  " or ""
   return tag .. table.concat(parts, "  "), gain
 end
 

@@ -104,16 +104,41 @@ end
 
 -- usable guide entries of a view with their stats (unusable items, e.g. plate, are left out);
 -- main hand: only the handedness you wield now (1H, or 2H when you wield a two-hander)
+-- levelling: at most this many extra items (from ForeverDB) per view, the best upgrades
+local LEVEL_MAX = 30
+
 local function entriesFor(slot, want2H)
   local s = ns.slotById[slot]
   if want2H == nil and slot == 16 then want2H = is2H(GetInventoryItemID("player", 16)) end
-  local list = {}
+  local list, seen = {}, {}
+  local cap = ns.levelCap()
+  local function fits(id)
+    return ns.canUse(id) and (slot ~= 16 or is2H(id) == want2H)
+  end
   for _, e in ipairs(ns.guide[s.g]) do
-    -- left out: what this character can't use, and items whose only source is the other faction's
-    if ns.canUse(e.id) and (not e.faction or e.faction == UnitFactionGroup("player"))
-      and (slot ~= 16 or is2H(e.id) == want2H) then
+    -- left out: what this character can't use, items whose only source is the other faction's,
+    -- and items more than "max. levels above me" over your level
+    local req = ns.reqLevel(e.id)
+    if fits(e.id) and (not e.faction or e.faction == UnitFactionGroup("player")) and (not req or req <= cap) then
       list[#list + 1] = { e = e, stats = ns.itemStats(e.id), info = ns.info(e.id) }
+      seen[e.id] = true
     end
+  end
+  -- below level 60: everything from ForeverDB up to the level cap that beats what you wear
+  local extra = ns.levelEntries(s.g)
+  if #extra > 0 then
+    local baseValue = value(viewBase(slot) or {})
+    local ups = {}
+    for _, e in ipairs(extra) do
+      if not seen[e.id] and fits(e.id) then
+        local st = ns.itemStats(e.id)        -- nil until the client has the item; asked for then
+        if st and value(st) > baseValue then
+          ups[#ups + 1] = { e = e, stats = st, info = ns.info(e.id) }
+        end
+      end
+    end
+    table.sort(ups, function(a, b) return value(a.stats) > value(b.stats) end)
+    for i = 1, math.min(LEVEL_MAX, #ups) do list[#list + 1] = ups[i] end
   end
   return list
 end
@@ -349,7 +374,8 @@ local function sourceLines(e, info, lines)
     -- "World drop (BoE): World drop" says it twice
     lines[#lines + 1] = (e.where and e.where ~= "" and not label:find(e.where, 1, true)) and (label .. ": " .. e.where) or label
   end
-  if e.guide == "W" then lines[#lines] = lines[#lines] .. "   |cff99aabb(found via Wowhead item search)|r"
+  if e.guide == "L" then -- levelling item from ForeverDB: no guide to name
+  elseif e.guide == "W" then lines[#lines] = lines[#lines] .. "   |cff99aabb(found via Wowhead item search)|r"
   elseif e.guide ~= "R" and not (ns.spec and e.guide == ns.spec.list) then lines[#lines] = lines[#lines] .. "   |cff66bbff(" .. (ns.guideNames[e.guide] or "") .. " guide)|r" end
 end
 
@@ -368,7 +394,9 @@ local function nameOf(id, e)
   return ns.qualityColor(info.q) .. (info.name or (e and e.name) or ("item " .. id)) .. "|r"
 end
 
-local function isBiS(e) return e and e.rank and e.rank:find("BiS") and not e.rank:find("Pre") and not e.rank:find("Alt") end
+local function isBiS(e)
+  return e and e.rank and ns.ranksShown() and e.rank:find("BiS") and not e.rank:find("Pre") and not e.rank:find("Alt")
+end
 
 -- pinned row: what you wear, with its real stats (never scrolls)
 local PIN_GAP = 10
@@ -525,8 +553,10 @@ local function detail()
 
   local label = GROUP_LABEL[selected] or s.label
   local extra = (selected == 16) and (is2H(GetInventoryItemID("player", 16)) and " (two-handers)" or " (one-handers)") or ""
-  panel.title2:SetText(ns.hasList and (label .. extra .. " - every wearable item of the " .. (ns.spec and ns.spec.name or "")
-      .. " guide, best " .. ns.role.main .. " first")
+  local levelling = (UnitLevel("player") or 60) < 60
+  panel.title2:SetText(ns.hasList and (label .. extra .. (levelling
+      and (" - upgrades up to level " .. ns.levelCap() .. ", best " .. ns.role.main .. " first")
+      or (" - every wearable item of the " .. (ns.spec and ns.spec.name or "") .. " guide, best " .. ns.role.main .. " first")))
     or ("|cffff8040No gear list for " .. (ns.spec and ns.spec.name or "this spec") .. " (gear button: settings, choose your spec)|r"))
 
   local base = viewBase(selected)

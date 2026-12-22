@@ -44,6 +44,15 @@ local function register()
   o:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v) return math.floor(v * 100 + 0.5) .. "%" end)
   Settings.CreateSlider(category, scale, o, "Size of the NodoArmory window.")
 
+  local above = Settings.RegisterProxySetting(category, "NodoArmory_maxAbove", Settings.VarType.Number,
+    "Max. levels above me", 10,
+    function() return NodoArmoryDB.maxAbove or 10 end,
+    function(v) NodoArmoryDB.maxAbove = math.floor(v + 0.5); ns.refresh() end)
+  local ao = Settings.CreateSliderOptions(0, 60, 1)
+  ao:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v) return "+" .. math.floor(v + 0.5) end)
+  Settings.CreateSlider(category, above, ao,
+    "While levelling: show items up to your level plus this many levels (e.g. +10 at level 5: items up to level 15).")
+
   checkbox("gearScore", "Gearscore", "Gearscore on the character frame and in the GS column (TacoTip formula). Off: no Gearscore anywhere.")
   checkbox("gsTooltip", "Gearscore in tooltips", "The line \"Gearscore: 123\" below the enchant, and the GS change in the comparison line.")
   checkbox("tooltip", "Item tooltip line", "Guide rank and the comparison with what you wear in item tooltips.")

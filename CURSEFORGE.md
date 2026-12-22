@@ -29,7 +29,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 
 ## Settings
 
-Options → AddOns → NodoArmory, or the gear button in the window: spec, scale, Gearscore, Gearscore in tooltips, tooltip line, badges, right-click, scan button.
+Options → AddOns → NodoArmory, or the gear button in the window: spec, scale, max. levels above me (levelling), Gearscore, Gearscore in tooltips, tooltip line, badges, right-click, scan button.
 
 ## Commands
 
