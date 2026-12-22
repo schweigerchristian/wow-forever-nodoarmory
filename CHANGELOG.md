@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1
+
+- Item tooltips: "Gearscore: 123" in white right below the enchant (without an enchant: in the same place, before durability)
+- New setting "Gearscore in tooltips" to turn that line off; "Gearscore" turns it off everywhere
+
 ## 0.12.0
 
 - Own auction house scan: a **NodoArmory Scan** button below the auction house window (or `/na scan`) reads every listing - lowest price and quantity per item, with a 14-day history per realm and faction. No other addon needed for AH prices any more

@@ -44,7 +44,7 @@ git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoA
 
 ## Settings
 
-Options → AddOns → NodoArmory, or the gear button in the window: spec, scale, GearScore, tooltip line, badges, right-click, scan button.
+Options → AddOns → NodoArmory, or the gear button in the window: spec, scale, Gearscore, Gearscore in tooltips, tooltip line, badges, right-click, scan button.
 
 ## Commands
 
