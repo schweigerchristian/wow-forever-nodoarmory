@@ -330,6 +330,16 @@ local function sourceLines(e, info, lines)
       lines[#lines + 1] = table.concat(parts, ",  ")
       lines[#lines + 1] = "Materials: " .. (complete and "" or ">= ") .. ns.money(total)
     end
+  elseif #ns.knownSources(e.id) > 0 then
+    -- the sources with IDs (bosses, quests, vendors) - two at most, with their place
+    local rows, parts, drops = ns.knownSources(e.id), {}, 0
+    for _, r in ipairs(rows) do
+      if r.world then drops = drops + 1
+      elseif #parts < 2 then parts[#parts + 1] = ns.sourceText(r, true) end
+    end
+    if drops > 0 then parts[#parts + 1] = "World drop |cff9d9d9d(" .. drops .. " creatures)|r" end
+    local shown = math.min(2, #rows - drops) + (drops > 0 and drops or 0)
+    lines[#lines + 1] = table.concat(parts, "   ") .. (#rows > shown and ("   |cff9d9d9d+" .. (#rows - shown) .. " more|r") or "")
   else
     local label = ns.SRC[e.src] or e.src
     -- "World drop (BoE): World drop" says it twice
@@ -395,7 +405,7 @@ local function setPins(n, h)
 end
 
 -- one list row: one item, or a pair (main hand + off hand) shown one under the other
-local function listRow(n, y, x, base, worn, level)
+local function listRow(n, y, x, base, worn, level, subText)
   local r = getRow(n)
   r:SetPoint("TOPLEFT", 0, -y); r:SetPoint("RIGHT", panel.content, "RIGHT")
   local parts = x.pair or { x }
@@ -432,8 +442,8 @@ local function listRow(n, y, x, base, worn, level)
   place(r.price, DX.price, LINE1 - 3, PRICE_W, (isWorn or price == 0) and "|cff555555-|r"
     or (priced and ns.money(price) or (">= " .. ns.money(price))) .. (note and ("  |cffaaaaaa" .. note .. "|r") or ""))
 
-  local lines = {}
-  for _, p in ipairs(parts) do
+  local lines = { subText }
+  for _, p in ipairs(subText and {} or parts) do
     local before = #lines
     sourceLines(p.e, p.info, lines)
     if x.pair then lines[before + 1] = "|cffffd100" .. (p.e == parts[1].e and "Main:" or "Off:") .. "|r " .. lines[before + 1] end
@@ -545,9 +555,7 @@ local function updateBadges()
         -- right-click an equipped item: show every option for that slot
         f:HookScript("OnClick", function(_, button)
           if button == "RightButton" and NodoArmoryDB.rightClick ~= false then
-            selectSlot(s.id)
-            if panel then panel:Show() end
-            ns.refresh()
+            ns.showSlot(s.id)      -- also leaves the "Here" view
           end
         end)
       end
@@ -812,6 +820,174 @@ local function enchantView()
   return #list, y
 end
 
+
+---------------------------------------------------------------------------
+-- "Here": every upgrade you can get where you are (dungeon, raid or the zone on the world map) -
+-- from all slots, best gain first; the line below names the slot and the boss, quest or vendor
+---------------------------------------------------------------------------
+local VIEW_ORDER = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 13, 16, 17, 18 }
+
+local function zoneView()
+  statHeaders("Item", "AH")
+  panel.title2:ClearAllPoints()
+  panel.title2:SetPoint("LEFT", panel.modeEnch, "RIGHT", 12, 0)
+  panel.title2:SetPoint("RIGHT", panel.gear, "LEFT", -8, 0)
+  setPins(0, 0)
+  local here = ns.here()
+  local found = {}
+  if ns.hasList then
+    for _, slot in ipairs(VIEW_ORDER) do
+      local base = viewBase(slot) or {}
+      local worn = wornSet(slot)
+      local label = GROUP_LABEL[slot] or ns.slotById[slot].label
+      for _, x in ipairs(entriesFor(slot)) do
+        if not worn[x.e.id] and x.stats and value(x.stats) > value(base) then
+          local src = ns.sourcesHere(x.e.id, here, x.e)
+          if #src > 0 then
+            local texts = {}
+            for i = 1, math.min(3, #src) do texts[#texts + 1] = ns.sourceText(src[i]) end
+            found[#found + 1] = { x = x, base = base, worn = worn, gain = value(x.stats) - value(base),
+              sub = "|cffffd100" .. label .. "|r   " .. table.concat(texts, "   ") }
+          end
+        end
+      end
+    end
+  end
+  table.sort(found, function(a, b) return a.gain > b.gain end)
+  panel.title2:SetText(("Here: |cffffffff%s|r - %d upgrade%s for %s, best gain first"):format(here.name, #found,
+    #found == 1 and "" or "s", ns.spec and ns.spec.name or "?"))
+  local level = UnitLevel("player")
+  local y = 0
+  for n, f in ipairs(found) do y = y + listRow(n, y, f.x, f.base, f.worn, level, f.sub) end
+  if #found == 0 then
+    local r = getRow(1)
+    r:SetPoint("TOPLEFT", 0, 0); r:SetPoint("RIGHT", panel.content, "RIGHT")
+    place(r.names[1], DX.icon + 8, -12, 600, "|cff9d9d9dNothing here is better than what you wear.|r")
+    r:SetHeight(40); r:Show()
+    return 1, 40
+  end
+  return #found, y
+end
+
+-- the side tab at the bottom of the character frame's tab column (looks like the others:
+-- atlas common-sidetab, 55 x 55, 2 px apart)
+local zoneTab
+local function atlasOK(name) return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil end
+local function updateZoneTab()
+  if zoneTab then zoneTab.selected:SetShown(panel and panel:IsShown() and mode == "zone" or false) end
+end
+local function buildZoneTab()
+  local holder = _G.CharacterFrameModeTabs
+  if not holder or zoneTab then return end
+  local last
+  for i = 1, 12 do
+    local t = _G["CharacterFrameModeTab" .. i]
+    if t then last = t end
+  end
+  zoneTab = CreateFrame("Frame", "NodoArmoryZoneTab", holder)
+  zoneTab:SetSize(55, 55)
+  if last then zoneTab:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -2) else zoneTab:SetPoint("TOPLEFT") end
+  local function layer(lvl, atlas, w, h)
+    local t = zoneTab:CreateTexture(nil, lvl)
+    t:SetSize(w, h); t:SetPoint("CENTER")
+    if atlasOK(atlas) then t:SetAtlas(atlas) end
+    return t
+  end
+  layer("BACKGROUND", "common-sidetab", 55, 60)
+  local icon = zoneTab:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(50, 50); icon:SetPoint("CENTER", -4, 0)
+  icon:SetTexture("Interface\\Icons\\INV_Misc_Map_01")
+  icon:SetTexCoord(0.03125, 0.96875, 0.03125, 0.96875)
+  if atlasOK("common-sidetab-mask") then
+    local mask = zoneTab:CreateMaskTexture()
+    mask:SetAtlas("common-sidetab-mask"); mask:SetSize(55, 60); mask:SetPoint("CENTER")
+    icon:AddMaskTexture(mask)
+  end
+  zoneTab.selected = layer("OVERLAY", "common-sidetab-selected", 55, 60)
+  zoneTab.selected:Hide()
+  layer("HIGHLIGHT", "common-sidetab-hover", 55, 60)
+  zoneTab:EnableMouse(true)
+  zoneTab:SetScript("OnMouseUp", function() ns.toggleZone() end)
+  zoneTab:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("Upgrades here")
+    GameTooltip:AddLine("NodoArmory: what you can get in this dungeon, raid or zone", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  zoneTab:SetScript("OnLeave", GameTooltip_Hide)
+end
+
+function ns.toggleZone()
+  if not panel then return end
+  if panel:IsShown() and mode == "zone" then panel:Hide()
+  else
+    mode = "zone"; NodoArmoryDB.mode = "zone"
+    if panel:IsShown() then ns.refresh() else panel:Show() end
+  end
+  updateZoneTab()
+end
+
+---------------------------------------------------------------------------
+-- Loot window and roll frames: for an item that would be an upgrade, the stat changes next to it
+---------------------------------------------------------------------------
+local function tagOn(frame)
+  if not frame.nodoTag then
+    local t = CreateFrame("Frame", nil, frame, "BackdropTemplate")
+    t:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+      edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+    t:SetBackdropColor(0.05, 0.05, 0.05, 0.92); t:SetBackdropBorderColor(0.25, 0.8, 0.25, 0.9)
+    t.text = t:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    t.text:SetPoint("LEFT", 8, 0)
+    t:SetFrameLevel(frame:GetFrameLevel() + 5)
+    frame.nodoTag = t
+  end
+  return frame.nodoTag
+end
+
+local function setTag(frame, link, anchorTo)
+  local text = ns.upgradeText(link)
+  if not text then if frame.nodoTag then frame.nodoTag:Hide() end return end
+  local t = tagOn(frame)
+  t.text:SetText(text)
+  t:SetSize(t.text:GetStringWidth() + 16, 22)
+  t:ClearAllPoints(); t:SetPoint("LEFT", anchorTo or frame, "RIGHT", 6, 0)
+  t:Show()
+end
+
+local function slotOf(card)
+  local d = card.GetElementData and card:GetElementData()
+  return (type(d) == "table" and (d.slotIndex or d.slot)) or card.slotIndex or (card.GetSlotIndex and card:GetSlotIndex())
+end
+
+function ns.decorateLoot()
+  local sb = LootFrame and LootFrame.ScrollBox
+  if not (sb and sb.ForEachFrame) then return end
+  sb:ForEachFrame(function(card)
+    local slot = slotOf(card)
+    setTag(card, slot and GetLootSlotLink(slot), LootFrame)
+    if card.nodoTag then card.nodoTag:ClearAllPoints(); card.nodoTag:SetPoint("LEFT", card, "RIGHT", 22, 0) end
+  end)
+end
+
+function ns.decorateRoll(rollID)
+  for i = 1, 4 do
+    local g = _G["GroupLootFrame" .. i]
+    if g and g:IsShown() and g.rollID == rollID then setTag(g, GetLootRollItemLink(rollID)) end
+  end
+end
+
+local lootEv = CreateFrame("Frame")
+lootEv:RegisterEvent("LOOT_OPENED")
+lootEv:RegisterEvent("LOOT_SLOT_CHANGED")
+lootEv:RegisterEvent("START_LOOT_ROLL")
+lootEv:SetScript("OnEvent", function(_, event, arg)
+  if event == "START_LOOT_ROLL" then
+    C_Timer.After(0.1, function() pcall(ns.decorateRoll, arg) end)
+  else
+    C_Timer.After(0, function() pcall(ns.decorateLoot) end)
+  end
+end)
+
 local function setMode(m)
   mode = m
   NodoArmoryDB.mode = m
@@ -822,11 +998,18 @@ function ns.refresh()
   if CharacterFrame and CharacterFrame:IsShown() then updateBadges() end
   if not panel or not panel:IsShown() then return end
   reposition()
-  local gear = mode ~= "ench"
-  ns.setTabActive(panel.modeGear, gear); ns.setTabActive(panel.modeEnch, not gear)
+  ns.setTabActive(panel.modeGear, mode == "gear"); ns.setTabActive(panel.modeEnch, mode == "ench")
   panel.tabs:SetShown(false)
-  local n, h
-  if gear then n, h = detail() else n, h = enchantView() end
+  local view = mode == "zone" and zoneView or mode == "ench" and enchantView or detail
+  local ok, n, h = pcall(view)
+  if not ok then
+    -- never leave the rows of the previous view standing: empty list, the error to the error handler
+    local err = n
+    n, h = 0, 0
+    panel.title2:SetText("|cffff5050NodoArmory: this view failed - please report the Lua error|r")
+    if geterrorhandler then geterrorhandler()(err) end
+  end
+  updateZoneTab()
   panel.scroll:SetPoint("TOPLEFT", 6, -(TOP + panel.pinH))
   for i = n + 1, #rows do rows[i]:Hide() end
   panel.content:SetHeight(math.max(1, h))
@@ -964,6 +1147,7 @@ local function build()
   panel.foot:SetJustifyH("LEFT"); panel.foot:SetWordWrap(false)
 
   panel:SetScript("OnShow", function() ns.refresh() end)
+  panel:HookScript("OnHide", function() updateZoneTab() end)
 
   toggleBtn = CreateFrame("Button", "NodoArmoryToggle", PaperDollFrame or CharacterFrame)
   toggleBtn:SetSize(28, 28)
@@ -991,8 +1175,9 @@ end
 function ns.init()
   if not CharacterFrame then return end
   selected = viewSlot(ns.slotById[NodoArmoryDB.slot or 1] and NodoArmoryDB.slot or 1)
-  mode = NodoArmoryDB.mode == "ench" and "ench" or "gear"
+  mode = (NodoArmoryDB.mode == "ench" or NodoArmoryDB.mode == "zone") and NodoArmoryDB.mode or "gear"
   build()
+  buildZoneTab()
 end
 
 function ns.toggle()
@@ -1039,6 +1224,7 @@ function ns.panelFrame() return panel end
 function ns.showSlot(id)
   if not panel then return end
   selectSlot(id)
+  if mode == "zone" then mode = "gear"; NodoArmoryDB.mode = "gear" end
   panel:Show()
   ns.refresh()
 end

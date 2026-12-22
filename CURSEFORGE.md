@@ -11,12 +11,19 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 - **Enchants tab:** every enchant, arcanum and armor kit for the slot with its stats, source and cost; BiS and best value per gold are marked, the one on your item is framed
 - **Craft or buy:** armor kits, spikes, counterweights and scopes show the AH price and the materials to make them
 - **AH prices** from whichever is newest: NodoLink scans, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync* – all optional
+- **Upgrades here:** a side tab at the bottom of the character frame shows every upgrade you can get in the dungeon, raid or zone you are in - from all slots, best gain first, with the boss (and drop chance), quest or vendor
+- **Loot and rolls:** items that would be an upgrade show the stat changes right next to them in the loot window and the roll frames
 - **Badges** on the character frame: see at a glance which of your items are already BiS
 - **Tooltips:** a comparison line on every item, and "Enchanted:" set apart in gold
 
 ![Enchants](https://raw.githubusercontent.com/schweigerchristian/wow-forever-nodoarmory/main/docs/enchants.png)
 
 ![Craft or buy](https://raw.githubusercontent.com/schweigerchristian/wow-forever-nodoarmory/main/docs/craft-or-buy.png)
+
+## Requirements
+
+- **ForeverDB** (forever-db) - where items come from; installed automatically by the CurseForge app, loaded only when NodoArmory needs it. ForeverDB includes a collector that records data the database is missing and shares it - `/dbc off` turns it off.
+- Optional: *Forever Dungeon Journal* and *AtlasLoot Classic* fill in places ForeverDB doesn't know yet; *NodoLink*, *Goonberg Terminal* or *MarketSync* for AH prices.
 
 ## Commands
 
@@ -37,7 +44,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 
 ## Notes
 
-The gear and enchant lists are built from the WoW Forever class guides on Wowhead and the item and spell data of the game. Treat them as a starting point, not as the law – your raid and your playstyle decide.
+The gear and enchant lists are built from the WoW Forever class guides on Wowhead and the item and spell data of the game. Treat them as a starting point, not as the law – your raid and your playstyle decide. Item sources come from ForeverDB.
 
 What changed in each version is in the file changelog.
 

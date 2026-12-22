@@ -131,6 +131,9 @@ local PROF_ICON = {
 }
 function ns.sourceIcon(e)
   if e.src == "craft" then return PROF_ICON[e.prof] or "Interface\\Icons\\INV_Misc_Note_01" end
+  -- the data with IDs knows better than the guide's text (e.g. a boss drop the guide calls a world drop)
+  local r = ns.knownSources and ns.knownSources(e.id)[1]
+  if r then return SRC_ICON[({ d = "drop", q = "quest", v = "vendor", o = "drop" })[r[1]]] or SRC_ICON[e.src] end
   return SRC_ICON[e.src] or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
@@ -499,7 +502,8 @@ function ns.priceSourcesText()
       or "Goonberg |cff808080(no data)|r"
   end
   if type(_G.MarketSync) == "table" then parts[#parts + 1] = "MarketSync" end
-  return "AH prices: " .. table.concat(parts, " · ") .. " |cff808080(newest wins)|r"
+  return "AH: " .. table.concat(parts, " · ") .. (ns.fdb() and "   |cff808080Item sources: ForeverDB|r"
+    or "   |cffff8040Item sources: install ForeverDB|r")
 end
 
 -- the recipe item ("Pattern: X", "Plans: X", "Formula: X") in the AH, looked up by name
@@ -663,6 +667,447 @@ function ns.refreshSoon()
   end)
 end
 
+---------------------------------------------------------------------------
+-- Where items come from: ForeverDB (the forever-db library, curseforge.com/wow/addons/forever-db)
+-- is the source. It loads on demand (LoadOnDemand) the first time a source is needed. Its rows
+-- name a creature, object, vendor or quest and where it is:
+--   world spawns  -> instance map IDs (what GetInstanceInfo returns as 8th value)
+--   map spots     -> uiMap IDs (C_Map.GetBestMapForUnit)
+--   ind           -> area IDs (Forever's new places), converted to the instance map when known
+-- Our rows: { kind ("d" drop, "q" quest, "v" vendor), place (0), id, name, chance in %,
+--   inst = { [mapID] = true }, maps = { [uiMap] = true }, areas = { [areaID] = true }, world = many sources }
+-- ForeverDungeonJournal and AtlasLoot (below) only fill in when ForeverDB knows nothing.
+---------------------------------------------------------------------------
+local areaName = {}            -- area ID -> name in this client (false: unknown)
+local function nameOfArea(id)
+  if areaName[id] == nil then
+    local n = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(id)
+    if (type(n) ~= "string" or n == "") and type(ForeverDB) == "table" and ForeverDB.area and ForeverDB.area[id] then
+      n = ForeverDB.area[id][1]
+    end
+    areaName[id] = (type(n) == "string" and n ~= "") and n or false
+  end
+  return areaName[id] or nil
+end
+ns.areaName = nameOfArea
+
+-- lower case, typographic apostrophe as ', without a leading "the " ("The Hall of Thanes" = "Hall of Thanes")
+local function norm(s)
+  if not s then return nil end
+  s = s:lower():gsub("\226\128\153", "'")
+  return (s:gsub("^the ", ""))
+end
+
+local fdbState                 -- nil: not tried, false: not installed / failed, true: loaded
+function ns.fdb()
+  if fdbState == nil then
+    if not _G.ForeverDBAPI then
+      local load = (C_AddOns and C_AddOns.LoadAddOn) or LoadAddOn
+      if load and not InCombatLockdown() then pcall(load, "ForeverDB") end
+    end
+    fdbState = _G.ForeverDBAPI ~= nil
+    if not fdbState and not InCombatLockdown() then fdbState = false end
+  end
+  return fdbState and _G.ForeverDBAPI or nil
+end
+
+local instName                 -- instance map ID -> area name, from ForeverDB's area table
+local function nameOfInstance(map)
+  if not instName then
+    instName = {}
+    local D = type(ForeverDB) == "table" and ForeverDB or {}
+    local area = D.area or {}
+    -- the dungeon list names instances best; other areas of the map only when no dungeon does
+    for id in pairs(D.dng or {}) do
+      local a = area[id]
+      if type(a) == "table" and type(a[2]) == "number" and a[2] > 0 and not instName[a[2]] then instName[a[2]] = id end
+    end
+    for id, a in pairs(area) do
+      if type(a) == "table" and type(a[2]) == "number" and a[2] > 0 and not instName[a[2]]
+        and type(a[1]) == "string" and not a[1]:find("UNUSED") then instName[a[2]] = id end
+    end
+  end
+  local a = instName[map]
+  return a and nameOfArea(a) or nil
+end
+
+-- where "c123" / "o45" is
+local CONTINENT = { [0] = true, [1] = true }   -- Eastern Kingdoms, Kalimdor: spawns there are world coordinates
+local function placesOf(key)
+  local A, D = _G.ForeverDBAPI, _G.ForeverDB
+  local p = { inst = {}, maps = {}, areas = {}, cont = {} }
+  local s = A.Spots(key)
+  if s then
+    for _, w in pairs(s.world or {}) do
+      if type(w) == "table" and w[1] then
+        if CONTINENT[w[1]] then
+          if #p.cont < 6 then p.cont[#p.cont + 1] = { w[1], w[2], w[3] } end
+        else p.inst[w[1]] = true end
+      end
+    end
+    for uiMap in pairs(s.map or {}) do p.maps[uiMap] = true end
+  end
+  for _, a in ipairs(D.ind and D.ind[key] or {}) do
+    p.areas[a] = true
+    local inst = D.area and D.area[a] and D.area[a][2]
+    if type(inst) == "number" and inst > 0 then p.inst[inst] = true end
+  end
+  return p
+end
+
+local function npcName(id)
+  local n = _G.ForeverDBAPI.GetNPC(id)
+  if not n then return "" end
+  return (n.sub and n.sub ~= "") and (n.name .. ", " .. n.sub) or n.name
+end
+
+local srcCache = {}
+-- every source of an item, from ForeverDB (an empty table when it knows none, nil without ForeverDB)
+function ns.fdbSources(id)
+  local A = ns.fdb()
+  if not A then return nil end
+  if srcCache[id] then return srcCache[id] end
+  local out = {}
+  local s = A.GetSources(id)
+  if s then
+    local many = #(s.drops or {}) > 8               -- a world drop: from too many creatures to be a place
+    for _, d in ipairs(s.drops or {}) do
+      local kind, num = d.source:match("^(%a)(%d+)$")
+      num = tonumber(num)
+      if num and (kind == "c" or kind == "o") then
+        local name = kind == "c" and npcName(num) or ((A.GetObject(num) or {}).name or "")
+        local r = { kind == "o" and "o" or "d", 0, num, name, d.chance and math.floor(d.chance * 1000 + 0.5) / 10 or 0 }
+        local p = placesOf(kind .. num)
+        r.inst, r.maps, r.areas, r.cont, r.world = p.inst, p.maps, p.areas, p.cont, many
+        out[#out + 1] = r
+      end
+    end
+    for _, v in ipairs(s.vendors or {}) do
+      local num = tonumber(type(v) == "string" and v:match("%d+") or v)
+      if num then
+        local r = { "v", 0, num, npcName(num) }
+        local p = placesOf("c" .. num)
+        r.inst, r.maps, r.areas, r.cont = p.inst, p.maps, p.areas, p.cont
+        out[#out + 1] = r
+      end
+    end
+    for _, q in ipairs(s.quests or {}) do
+      local qd = A.GetQuest(q)
+      if qd then
+        local f = qd.flags or {}
+        local r = { "q", 0, qd.id, qd.title or "", f.allianceOnly and 1 or f.hordeOnly and 2 or 3 }
+        r.inst, r.maps, r.areas, r.cont = {}, {}, {}, {}
+        for _, g in ipairs(qd.givers or {}) do         -- the quest is where its givers are
+          local p = placesOf(type(g) == "string" and g or ("c" .. g))
+          for k in pairs(p.inst) do r.inst[k] = true end
+          for k in pairs(p.maps) do r.maps[k] = true end
+          for k in pairs(p.areas) do r.areas[k] = true end
+          for _, c in ipairs(p.cont) do r.cont[#r.cont + 1] = c end
+        end
+        out[#out + 1] = r
+      end
+    end
+  end
+  srcCache[id] = out
+  return out
+end
+
+-- World coordinates (continent, x, y as the server databases store them) to a zone map position.
+-- Which of the two coordinates the map API expects first is worked out once against where you
+-- stand (UnitPosition vs. C_Map.GetPlayerMapPosition), so nothing is guessed.
+local CONT_MAP = { [0] = 1415, [1] = 1414 }    -- uiMaps of Eastern Kingdoms and Kalimdor
+local swapXY                                    -- nil: not known yet
+local function calibrate()
+  if swapXY ~= nil or not (C_Map and C_Map.GetMapPosFromWorldPos and CreateVector2D and UnitPosition) then return end
+  local a, b, _, cont = UnitPosition("player")
+  local m = C_Map.GetBestMapForUnit("player")
+  local pos = m and C_Map.GetPlayerMapPosition(m, "player")
+  if not (a and cont and CONT_MAP[cont] and pos) then return end
+  local px, py = pos:GetXY()
+  local function err(x, y)
+    local ok, _, mp = pcall(C_Map.GetMapPosFromWorldPos, cont, CreateVector2D(x, y), m)
+    if not ok or not mp then return 9 end
+    local mx, my = mp:GetXY()
+    return math.abs(mx - px) + math.abs(my - py)
+  end
+  local e1, e2 = err(a, b), err(b, a)
+  if math.min(e1, e2) < 0.01 then swapXY = e2 < e1 end
+end
+local function worldToMap(cont, x, y, uiMap)
+  calibrate()
+  if swapXY == nil then return nil end
+  if swapXY then x, y = y, x end
+  local ok, _, mp = pcall(C_Map.GetMapPosFromWorldPos, cont, CreateVector2D(x, y), uiMap)
+  if not ok or not mp then return nil end
+  local mx, my = mp:GetXY()
+  return mx, my
+end
+-- the zone a world spawn lies in (uiMap, name), via the continent map
+local function zoneOfSpawn(c)
+  local cm = CONT_MAP[c[1]]
+  if not cm then return nil end
+  local mx, my = worldToMap(c[1], c[2], c[3], cm)     -- both values: "cm and f()" would keep only the first
+  if not mx or not my or mx < 0 or mx > 1 or my < 0 or my > 1 then return nil end
+  local info = C_Map.GetMapInfoAtPosition and C_Map.GetMapInfoAtPosition(cm, mx, my)
+  return info and info.mapID, info and info.name
+end
+ns.zoneOfSpawn = zoneOfSpawn
+
+-- the place you are in
+function ns.here()
+  local names, shown, maps = {}, nil, {}
+  local inInstance = IsInInstance()
+  if inInstance then
+    local n = GetInstanceInfo()
+    if n and n ~= "" then names[norm(n)] = true; shown = n end
+  end
+  for _, f in ipairs({ GetRealZoneText, GetZoneText }) do
+    local n = f and f()
+    if n and n ~= "" then names[norm(n)] = true; shown = shown or n end
+  end
+  if C_Map and C_Map.GetBestMapForUnit then
+    local id, guard = C_Map.GetBestMapForUnit("player"), 0
+    while id and id > 0 and guard < 6 do
+      local info = C_Map.GetMapInfo(id)
+      if not info or (Enum and Enum.UIMapType and info.mapType <= Enum.UIMapType.Continent) then break end
+      maps[id] = true
+      names[norm(info.name)] = true
+      id = info.parentMapID; guard = guard + 1
+    end
+  end
+  local instanceID = inInstance and select(8, GetInstanceInfo()) or nil
+  local zoneMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local cont = not inInstance and UnitPosition and select(4, UnitPosition("player")) or nil
+  return { name = shown or "?", names = names, maps = maps, instance = inInstance, instanceID = instanceID, areas = {},
+    zoneMap = zoneMap, continent = cont }
+end
+
+-- is a ForeverDB row at this place?
+local function fdbHere(r, here)
+  if r.world then return false end
+  if here.instanceID and r.inst and r.inst[here.instanceID] then return true end
+  if not here.instance then
+    for m in pairs(r.maps or {}) do if here.maps[m] then return true end end
+    -- spawns in world coordinates: inside the zone you are in?
+    for _, c in ipairs(r.cont or {}) do
+      if c[1] == here.continent and here.zoneMap then
+        local mx, my = worldToMap(c[1], c[2], c[3], here.zoneMap)
+        if mx and mx >= 0 and mx <= 1 and my >= 0 and my <= 1 then return true end
+      end
+    end
+  end
+  for a in pairs(r.areas or {}) do
+    local n = nameOfArea(a)
+    if n and here.names[norm(n)] then return true end
+  end
+  return false
+end
+
+---------------------------------------------------------------------------
+-- More sources from addons you have installed (read at runtime, nothing of theirs is shipped):
+--   ForeverDungeonJournal: bosses with NPC IDs and their loot, quest rewards per dungeon
+--   AtlasLoot Classic (Forever): loot per boss for every dungeon and raid
+-- Rows look like ns.SOURCES rows plus .place = the instance name they belong to (lower case,
+-- without a wing: "dire maul: east" -> "dire maul"), so they can be matched by name as well.
+---------------------------------------------------------------------------
+local ext, extFDJ, extAtlas            -- item ID -> rows; each addon's part is added once its data is there
+local function plain(s)
+  if type(s) ~= "string" then return nil end
+  s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%s*%b()%s*$", "")
+  return s:lower():gsub("\226\128\153", "'"):match("^%s*(.-)%s*$")
+end
+local function base(name)
+  local n = plain(name)
+  n = n and (n:match("^(.-):") or n)
+  return n and (n:gsub("^the ", ""))
+end
+local function addRow(id, row)
+  id = tonumber(id)
+  if not id then return end
+  ext[id] = ext[id] or {}
+  ext[id][#ext[id] + 1] = row
+end
+
+local function fromFDJ()
+  local F = _G.ForeverDungeonJournal_NS
+  if type(F) ~= "table" or type(F.DB) ~= "table" then return end
+  local byInstance = {}
+  for instID, name in pairs(type(F.INSTANCE_ID_TO_DUNGEON) == "table" and F.INSTANCE_ID_TO_DUNGEON or {}) do
+    byInstance[name] = instID
+  end
+  for name, d in pairs(F.DB) do
+    if type(d) == "table" then
+      local place, inst = base(name), byInstance[name]
+      for _, b in ipairs(type(d.bosses) == "table" and d.bosses or {}) do
+        for _, it in ipairs(type(b.loot) == "table" and b.loot or {}) do
+          local r = { "d", 0, tonumber(b.npcID) or 0, b.name or "", 0 }
+          r.place, r.inst, r.placeName = place, inst, name
+          addRow(it[1], r)
+        end
+      end
+      for _, q in ipairs(type(d.quests) == "table" and d.quests or {}) do
+        local side = q.faction == "Alliance" and 1 or q.faction == "Horde" and 2 or 3
+        for _, it in ipairs(type(q.rewardItems) == "table" and q.rewardItems or {}) do
+          local r = { "q", 0, tonumber(q.id) or 0, q.name or "", side }
+          r.place, r.inst, r.placeName = place, inst, name
+          addRow(it[1], r)
+        end
+      end
+    end
+  end
+end
+
+local ATLAS_MOD = "AtlasLootClassic_DungeonsAndRaids"
+local function fromAtlas()
+  local AL = _G.AtlasLoot
+  local st = AL and AL.ItemDB and AL.ItemDB.Storage and AL.ItemDB.Storage[ATLAS_MOD]
+  if type(st) ~= "table" then return false end
+  for _, c in pairs(st) do
+    if type(c) == "table" and type(c.items) == "table" then
+      local place, area = base(c.name), tonumber(c.MapID) or 0
+      for _, boss in pairs(c.items) do
+        if type(boss) == "table" then
+          local bossName = plain(boss.name) and boss.name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or ""
+          local seen = {}
+          for dif, list in pairs(boss) do
+            if type(dif) == "number" and type(list) == "table" then
+              for _, it in ipairs(list) do
+                local id = type(it) == "table" and tonumber(it[2])
+                if id and not seen[id] then
+                  seen[id] = true
+                  local r = { "d", area, tonumber(boss.npcID) or 0, bossName, 0 }
+                  r.place, r.placeName = place, c.name and c.name:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                  addRow(id, r)
+                end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return true
+end
+
+-- builds the index; AtlasLoot loads its data on demand, so that part follows when it's there
+function ns.extSources()
+  ext = ext or {}
+  if not extFDJ then
+    local F = _G.ForeverDungeonJournal_NS
+    if type(F) == "table" and type(F.DB) == "table" then extFDJ = true; pcall(fromFDJ) end
+  end
+  if not extAtlas and _G.AtlasLoot and _G.AtlasLoot.Loader and not InCombatLockdown() then
+    extAtlas = "loading"
+    local function done()
+      local ok, built = pcall(fromAtlas)
+      extAtlas = (ok and built) and true or false
+      if extAtlas and ns.refreshSoon then ns.refreshSoon() end
+    end
+    local ok, r = pcall(_G.AtlasLoot.Loader.LoadModule, _G.AtlasLoot.Loader, ATLAS_MOD, done)
+    if not ok or (r ~= nil and r ~= true) then extAtlas = nil end   -- try again next time
+  end
+  return ext
+end
+
+-- does an extra row belong to this place?
+function ns.extHere(r, here)
+  if r[2] and r[2] > 0 and here.areas[r[2]] then return true end
+  if r.inst and here.instanceID and r.inst == here.instanceID then return true end
+  return r.place ~= nil and here.names[r.place] == true
+end
+
+-- the sources of an item at this place: ForeverDB first; the installed addons only when ForeverDB
+-- has nothing for the item (or isn't there)
+function ns.sourcesHere(id, here)
+  local out, seen = {}, {}
+  local faction = UnitFactionGroup("player")
+  local function sideOK(r)
+    return r[1] ~= "q" or not r[5] or r[5] == 3 or r[5] == 0
+      or (r[5] == 1 and faction == "Alliance") or (r[5] == 2 and faction == "Horde")
+  end
+  local function add(r)
+    local key = r[1] .. ":" .. (r[3] ~= 0 and r[3] or (r[4] or ""))
+    if not seen[key] and sideOK(r) then seen[key] = true; out[#out + 1] = r end
+  end
+  local rows = ns.fdbSources(id)
+  for _, r in ipairs(rows or {}) do if fdbHere(r, here) then add(r) end end
+  if not rows or #rows == 0 or #out == 0 then
+    for _, r in ipairs(ns.extSources()[id] or {}) do if ns.extHere(r, here) then add(r) end end
+  end
+  return out
+end
+
+-- every known source of an item, wherever it is: ForeverDB, or the installed addons when it has none
+function ns.knownSources(id)
+  local rows = ns.fdbSources(id)
+  if rows and #rows > 0 then return rows end
+  return ns.extSources()[id] or {}
+end
+
+-- the place of a source row, in the client's language when it can
+function ns.sourcePlace(r)
+  if r.world then return nil end
+  for a in pairs(r.areas or {}) do local n = nameOfArea(a); if n then return n end end
+  for m in pairs(r.inst or {}) do local n = nameOfInstance(m); if n then return n end end
+  for m in pairs(r.maps or {}) do
+    local info = C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(m)
+    if info and info.name then return info.name end
+  end
+  for _, c in ipairs(r.cont or {}) do
+    local _, name = zoneOfSpawn(c)
+    if name then return name end
+  end
+  return r.placeName
+end
+
+-- one line for a source row
+function ns.sourceText(r, withPlace)
+  local t = ns.sourceTextOnly(r)
+  local place = withPlace and ns.sourcePlace(r)
+  return place and (t .. ", " .. place) or t
+end
+
+function ns.sourceTextOnly(r)
+  local k = r[1]
+  if k == "d" and r.world then return "World drop" end
+  if k == "d" then
+    local pct = r[5] or 0
+    local chance = pct >= 1 and string.format("%d%%", math.floor(pct + 0.5)) or pct > 0 and string.format("%.1f%%", pct) or nil
+    return "Drop: " .. ((r[4] and r[4] ~= "") and r[4] or "trash mobs") .. (chance and (" |cff9d9d9d(" .. chance .. ")|r") or "")
+  elseif k == "q" then return "Quest: " .. r[4]
+  elseif k == "v" then return "Vendor: " .. r[4]
+  elseif k == "o" then return "Object: " .. r[4] end
+  return r[4] or "?"
+end
+
+---------------------------------------------------------------------------
+-- An item you could get (loot, roll): is it better than what you wear, and by how much?
+-- Returns the stat changes as text ("+17 Heal  +3 Int") and the gain in your role's value.
+---------------------------------------------------------------------------
+function ns.upgradeText(link)
+  if not link or (secret and secret(link)) then return nil end
+  local id = C_Item.GetItemInfoInstant(link)
+  if not id or not ns.canUse(id) then return nil end
+  local _, _, _, equipLoc = C_Item.GetItemInfoInstant(link)
+  if not equipLoc or not EQUIP_SLOTS[equipLoc] then return nil end
+  for _, sl in ipairs(EQUIP_SLOTS[equipLoc]) do
+    if GetInventoryItemLink("player", sl) == link then return nil end
+  end
+  local base = ns.compareBase(equipLoc) or {}           -- empty slot: everything is a gain
+  local cand = ns.linkStats(link) or ns.itemStats(id)
+  if not cand then return nil end
+  local gain = ns.value(cand) - ns.value(base)
+  if gain <= 0 then return nil end
+  local parts = {}
+  for _, st in ipairs(ns.STATS) do
+    local d = ns.delta(base, cand, st[1])
+    if d and d ~= 0 then parts[#parts + 1] = ns.fmtDelta(d, st[1]) .. " " .. st[2] end
+  end
+  local hit = ns.guideIndex[id]
+  local tag = hit and hit.entry.rank:find("BiS") and not hit.entry.rank:find("Pre") and "|cffff8000BiS|r  " or ""
+  return tag .. table.concat(parts, "  "), gain
+end
+
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
@@ -684,6 +1129,10 @@ ev:SetScript("OnEvent", function(self, event, arg)
     self:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     self:RegisterEvent("BAG_UPDATE_DELAYED")
     self:RegisterEvent("PLAYER_LEVEL_UP")
+    self:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+    self:RegisterEvent("ZONE_CHANGED")
+    self:RegisterEvent("ZONE_CHANGED_INDOORS")
+    self:RegisterEvent("PLAYER_ENTERING_WORLD")
     if ns.init then ns.init() end
   elseif event == "PLAYER_EQUIPMENT_CHANGED" then
     ns.clearEquipped(); ns.refreshSoon()
@@ -704,6 +1153,15 @@ SlashCmdList.NODOARMORY = function(arg)
     NodoArmoryDB.scale = math.max(0.6, math.min(1.6, tonumber(sc)))
     if NodoArmoryPanel then NodoArmoryPanel:SetScale(NodoArmoryDB.scale) end
     print("|cffffd100NodoArmory:|r scale " .. NodoArmoryDB.scale)
+    return
+  end
+  if arg == "ej" then ns.probeJournal(); return end
+  if arg == "dump" then
+    if not (CharacterFrame and CharacterFrame:IsShown()) then
+      print("|cffffd100NodoArmory:|r open your character frame first, then /na dump")
+    else
+      ns.dump("char")
+    end
     return
   end
   if arg == "tooltip" then
@@ -837,4 +1295,172 @@ function ns.openSource(id)
     print("|cffffd100NodoArmory:|r no loot table for this item in Dungeon Journal or AtlasLoot - here is the Wowhead link.")
     ns.copyLink(id)
   end)
+end
+
+-- "/na dump": records how frames of this client are built (side tabs of the character
+-- frame, loot window, roll frames), so new UI fits in. Written to NodoArmoryDB.dump (SavedVariables).
+
+local function regionInfo(r)
+  local t = { type = r:GetObjectType(), name = r:GetName(), layer = r.GetDrawLayer and r:GetDrawLayer() or nil,
+    shown = r:IsShown(), w = math.floor((r:GetWidth() or 0) + 0.5), h = math.floor((r:GetHeight() or 0) + 0.5) }
+  if t.type == "Texture" then
+    t.atlas = r.GetAtlas and r:GetAtlas() or nil
+    t.tex = r.GetTexture and r:GetTexture() or nil
+    t.coords = r.GetTexCoord and { r:GetTexCoord() } or nil
+    t.blend = r.GetBlendMode and r:GetBlendMode() or nil
+    local cr, cg, cb, ca = r:GetVertexColor()
+    t.color = { cr, cg, cb, ca }
+  elseif t.type == "FontString" then
+    t.text = r:GetText()
+  end
+  t.points = {}
+  for i = 1, r:GetNumPoints() do
+    local p, rel, rp, x, y = r:GetPoint(i)
+    t.points[i] = { p, rel and (rel.GetName and rel:GetName() or tostring(rel)) or nil, rp, x, y }
+  end
+  return t
+end
+
+local function frameInfo(f, depth)
+  local t = regionInfo(f)
+  t.level = f.GetFrameLevel and f:GetFrameLevel() or nil
+  t.strata = f.GetFrameStrata and f:GetFrameStrata() or nil
+  local l, b = f:GetLeft(), f:GetBottom()
+  t.abs = { l and math.floor(l) or nil, b and math.floor(b) or nil }
+  if f.GetID then t.id = f:GetID() end
+  t.regions = {}
+  for _, r in ipairs({ f:GetRegions() }) do t.regions[#t.regions + 1] = regionInfo(r) end
+  for _, key in ipairs({ "Icon", "icon", "IconTexture", "Name", "Text", "Border", "Highlight" }) do
+    if type(f[key]) == "table" and f[key].GetObjectType then t["key_" .. key] = f[key]:GetObjectType() end
+  end
+  if depth > 0 then
+    t.children = {}
+    for _, c in ipairs({ f:GetChildren() }) do t.children[#t.children + 1] = frameInfo(c, depth - 1) end
+  end
+  return t
+end
+
+local function globalsLike(pattern)
+  local out = {}
+  for k, v in pairs(_G) do
+    if type(k) == "string" and k:find(pattern) then out[#out + 1] = k .. "=" .. type(v) end
+  end
+  table.sort(out)
+  return out
+end
+
+local armed = false
+function ns.dump(what)
+  NodoArmoryDB.dump = NodoArmoryDB.dump or {}
+  local d = NodoArmoryDB.dump
+  if what == "char" then
+    d.time = date("%Y-%m-%d %H:%M:%S")
+    d.build = { GetBuildInfo() }
+    d.charFrame = frameInfo(CharacterFrame, 1)
+    if PaperDollFrame then d.paperDoll = frameInfo(PaperDollFrame, 1) end
+    d.tabs = {}
+    for i = 1, 10 do
+      local tab = _G["CharacterFrameTab" .. i]
+      if tab then d.tabs[i] = frameInfo(tab, 2) end
+    end
+    -- everything to the right of the character frame (the side tab column)
+    d.rightOf = {}
+    local cfRight = CharacterFrame:GetRight() or 0
+    local function scan(parent, path)
+      for _, c in ipairs({ parent:GetChildren() }) do
+        local l = c:GetLeft()
+        if l and l >= cfRight - 80 and c ~= ns.panelFrame() then
+          local info = frameInfo(c, 2); info.path = path
+          d.rightOf[#d.rightOf + 1] = info
+        end
+      end
+    end
+    scan(CharacterFrame, "CharacterFrame")
+    if PaperDollFrame then scan(PaperDollFrame, "PaperDollFrame") end
+    d.tabGlobals = globalsLike("Tab")
+    d.instance = { GetInstanceInfo() }
+    d.zone = { GetRealZoneText(), GetZoneText(), GetSubZoneText(), C_Map and C_Map.GetBestMapForUnit("player") }
+    d.ej = { EJ_GetLootInfoByIndex = type(EJ_GetLootInfoByIndex), C_EncounterJournal = type(C_EncounterJournal),
+      GetLootInfoByIndex = C_EncounterJournal and type(C_EncounterJournal.GetLootInfoByIndex) or nil,
+      GetAreaInfo = C_Map and type(C_Map.GetAreaInfo) or nil }
+    armed = true
+    print("|cffffd100NodoArmory:|r character frame recorded. Now loot something (and, if you can, roll on an item), then /reload.")
+  end
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("LOOT_OPENED")
+f:RegisterEvent("START_LOOT_ROLL")
+f:SetScript("OnEvent", function(_, event, rollID)
+  if not armed then return end
+  C_Timer.After(0.3, function()
+    local d = NodoArmoryDB.dump
+    if event == "LOOT_OPENED" and not d.loot then
+      d.loot = LootFrame and frameInfo(LootFrame, 4) or "no LootFrame"
+      d.lootGlobals = globalsLike("^Loot")
+      d.lootItems = {}
+      for i = 1, GetNumLootItems() do d.lootItems[i] = GetLootSlotLink(i) or "?" end
+      print("|cffffd100NodoArmory:|r loot window recorded.")
+    elseif event == "START_LOOT_ROLL" and not d.roll then
+      d.roll = {}
+      for i = 1, 4 do
+        local g = _G["GroupLootFrame" .. i]
+        if g then d.roll[i] = frameInfo(g, 3) end
+      end
+      d.rollGlobals = globalsLike("GroupLoot")
+      d.rollID = rollID
+      print("|cffffd100NodoArmory:|r roll frame recorded.")
+    end
+  end)
+end)
+
+-- "/na ej": does this client's own Encounter Journal know the loot of dungeons and raids?
+-- Records tiers, instances, encounters and how many loot items each has (NodoArmoryDB.ej).
+function ns.probeJournal()
+  local out = { time = date("%Y-%m-%d %H:%M:%S"), tiers = {}, api = {
+    EJ_GetNumTiers = type(EJ_GetNumTiers), EJ_GetInstanceByIndex = type(EJ_GetInstanceByIndex),
+    EJ_GetNumLoot = type(EJ_GetNumLoot), GetLootInfoByIndex = C_EncounterJournal and type(C_EncounterJournal.GetLootInfoByIndex),
+    SetSlotFilter = C_EncounterJournal and type(C_EncounterJournal.SetSlotFilter), EJ_SetLootFilter = type(EJ_SetLootFilter) } }
+  if not (EJ_GetInstanceByIndex and EJ_SelectInstance) then
+    NodoArmoryDB.ej = out; print("|cffffd100NodoArmory:|r no Encounter Journal API in this client"); return
+  end
+  pcall(EJ_SetLootFilter, 0, 0)
+  if C_EncounterJournal and C_EncounterJournal.SetSlotFilter and Enum and Enum.ItemSlotFilterType then
+    pcall(C_EncounterJournal.SetSlotFilter, Enum.ItemSlotFilterType.NoFilter)
+  end
+  local tiers = (EJ_GetNumTiers and EJ_GetNumTiers()) or 1
+  local totalLoot = 0
+  for tier = 1, tiers do
+    if EJ_SelectTier then pcall(EJ_SelectTier, tier) end
+    local t = { tier = tier, name = EJ_GetTierInfo and EJ_GetTierInfo(tier) or nil, instances = {} }
+    for _, raid in ipairs({ false, true }) do
+      for i = 1, 100 do
+        local ok, instID, name = pcall(EJ_GetInstanceByIndex, i, raid)
+        if not ok or not instID then break end
+        pcall(EJ_SelectInstance, instID)
+        local inst = { id = instID, name = name, raid = raid, encounters = {} }
+        local mapID = select(10, EJ_GetInstanceInfo(instID))
+        inst.mapID = mapID
+        for e = 1, 40 do
+          local okE, encName, _, encID = pcall(EJ_GetEncounterInfoByIndex, e, instID)
+          if not okE or not encName then break end
+          pcall(EJ_SelectEncounter, encID)
+          local n = EJ_GetNumLoot and EJ_GetNumLoot() or 0
+          local sample = {}
+          for k = 1, math.min(n, 3) do
+            local info = C_EncounterJournal and C_EncounterJournal.GetLootInfoByIndex and C_EncounterJournal.GetLootInfoByIndex(k)
+            if info then sample[#sample + 1] = (info.itemID or "?") .. ":" .. (info.name or "") end
+          end
+          local _, _, _, _, _, _, npcID = EJ_GetCreatureInfo and EJ_GetCreatureInfo(1, encID)
+          inst.encounters[#inst.encounters + 1] = { id = encID, name = encName, loot = n, sample = sample, npc = npcID }
+          totalLoot = totalLoot + n
+        end
+        t.instances[#t.instances + 1] = inst
+      end
+    end
+    out.tiers[#out.tiers + 1] = t
+  end
+  out.totalLoot = totalLoot
+  NodoArmoryDB.ej = out
+  print(("|cffffd100NodoArmory:|r Encounter Journal: %d loot entries recorded - /reload to save"):format(totalLoot))
 end

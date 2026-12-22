@@ -14,12 +14,19 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 - Source per item (boss, quest, profession …), a click opens it in Forever Dungeon Journal or AtlasLoot
 - Crafted items with recipe status and materials (what you have, what it costs)
 - Enchants tab: every enchant, arcanum and armor kit with stats, source and cost; BiS and best value per gold marked
+- **Upgrades here:** a side tab at the bottom of the character frame lists every upgrade in the dungeon, raid or zone you are in, from all slots, with the boss, quest or vendor
+- Loot window and roll frames: the stat changes next to items that would be an upgrade
 - AH prices from the newest of NodoLink, Goonberg Terminal (incl. Goonberg Data) and MarketSync – all optional
 - BiS badges on the character frame, a comparison line on item tooltips
 
 ![Enchants](docs/enchants.png)
 
 ![Craft or buy](docs/craft-or-buy.png)
+
+## Requirements
+
+- **[ForeverDB](https://www.curseforge.com/wow/addons/forever-db)** (forever-db) - where items come from. The CurseForge app installs it with NodoArmory. It loads only when NodoArmory needs it. Note: ForeverDB includes a collector that records data the database is missing and shares it; `/dbc off` turns it off.
+- Optional: Forever Dungeon Journal and AtlasLoot Classic (source links, and places ForeverDB doesn't know yet), NodoLink / Goonberg Terminal / MarketSync (AH prices)
 
 ## Install
 
@@ -44,6 +51,8 @@ git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoA
 ## Data
 
 The gear and enchant lists (`NodoArmory_GuideRoles.lua`, `NodoArmory_EnchantsRoles.lua`) are generated from the WoW Forever class guides on Wowhead and the game's item and spell data. Treat them as a starting point.
+
+Where items drop, which quest rewards them and who sells them comes from ForeverDB at runtime; NodoArmory ships none of that data.
 
 ## License
 

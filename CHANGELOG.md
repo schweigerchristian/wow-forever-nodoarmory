@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0
+
+- New side tab at the bottom of the character frame: **Upgrades here** - every upgrade you can get in the dungeon, raid or zone you are in, from all slots, best gain first, with the boss, quest or vendor
+- Loot window and roll frames: items that would be an upgrade show the stat changes next to them ("+44 Heal +18 Int -9 Spi"), BiS marked
+- Item sources now come from **ForeverDB** (forever-db, required): drops with chance, quests and vendors, matched by IDs, so it works in every client language. Forever Dungeon Journal and AtlasLoot fill in where ForeverDB knows no place
+- Slot view: the source line uses that data too (e.g. King's Covenant: Valdrus Blackthorne, The Wild King, Hyjal Summit instead of "world drop")
+- Fixes: missing material names are loaded, no doubled "World drop", the footer no longer overlaps
+
 ## 0.10.0
 
 First public release.

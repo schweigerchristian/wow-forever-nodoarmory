@@ -3,9 +3,9 @@
 ## Notes: Gear and enchant guide on your character frame for every class and spec: upgrades per slot with source, materials and AH price, plus a comparison line on item tooltips
 ## Notes-deDE: Ausrüstungs- und Verzauberungs-Ratgeber am Charakterfenster für jede Klasse und Spezialisierung: Upgrades pro Slot mit Quelle, Materialien und AH-Preis
 ## Author: Nodormi
-## Version: 0.10.0
+## Version: 0.11.0
 ## SavedVariables: NodoArmoryDB
-## OptionalDeps: NodoLink, GoonbergTerminal, MarketSync
+## OptionalDeps: NodoLink, GoonbergTerminal, MarketSync, ForeverDungeonJournal, AtlasLootClassic
 ## IconTexture: Interface\Icons\INV_Helmet_32
 ## Category: Inventory
 ## X-License: MIT
