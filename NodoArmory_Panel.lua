@@ -119,7 +119,7 @@ local function entriesFor(slot, want2H)
     -- left out: what this character can't use, items whose only source is the other faction's,
     -- and items more than "max. levels above me" over your level
     local req = ns.reqLevel(e.id)
-    if fits(e.id) and (not e.faction or e.faction == UnitFactionGroup("player")) and (not req or req <= cap) then
+    if fits(e.id) and (not e.faction or e.faction == UnitFactionGroup("player")) and (req or 60) <= cap then
       list[#list + 1] = { e = e, stats = ns.itemStats(e.id), info = ns.info(e.id) }
       seen[e.id] = true
     end

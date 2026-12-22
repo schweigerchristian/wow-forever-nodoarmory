@@ -28,12 +28,22 @@ function ns.levelCap()
   return math.min(60, (UnitLevel("player") or 1) + above)
 end
 
--- required level of an item: ForeverDB, else the client
+-- the level from which an item is worth looking at: its required level; items without one
+-- (e.g. the tier 0.5 sets, made for level 60) count from their item level - 5, the usual gap
+-- between item level and required level. ForeverDB first, else the client.
+local function effectiveLevel(req, ilvl)
+  if req and req > 0 then return req end
+  if ilvl and ilvl > 0 then return math.max(1, ilvl - 5) end
+  return req
+end
+
 function ns.reqLevel(id)
+  if ns.fdb then ns.fdb() end
   local D = _G.ForeverDB
   local r = D and D.item and D.item[id]
-  if r and r[3] then return r[3] end
-  return select(5, C_Item.GetItemInfo(id))
+  if r then return effectiveLevel(r[3], r[4]) end
+  local _, _, _, ilvl, req = C_Item.GetItemInfo(id)
+  return effectiveLevel(req, ilvl)
 end
 
 ---------------------------------------------------------------------------
@@ -71,7 +81,7 @@ local function buildIndex()
       and obtainable(D, id) and not (r[1] or ""):find("^OLD") then
       for _, g in ipairs(groups) do
         index[g] = index[g] or {}
-        table.insert(index[g], { id = id, req = req or 1, name = r[1] })
+        table.insert(index[g], { id = id, req = effectiveLevel(req, r[4]) or 1, name = r[1] })
       end
     end
   end
