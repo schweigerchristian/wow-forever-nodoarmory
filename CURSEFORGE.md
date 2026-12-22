@@ -14,6 +14,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 - **AH prices** from whichever is newest: that scan, *Goonberg Terminal* (incl. *Goonberg Data*'s daily Blizzard prices) or *MarketSync*
 - **Upgrades here:** a side tab at the bottom of the character frame shows every upgrade you can get in the dungeon, raid or zone you are in - from all slots, best gain first, with the boss (and drop chance), quest or vendor
 - **Loot and rolls:** items that would be an upgrade show the stat changes right next to them in the loot window and the roll frames
+- **GearScore** on top, for every spec: total and item level on the character frame, a *GS* column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match
 - **Badges** on the character frame: see at a glance which of your items are already pre-raid best in slot (*Pre-BiS*, as the class guides rate them)
 - **Tooltips:** a comparison line on every item, and "Enchanted:" set apart in gold
 
@@ -33,6 +34,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** – for
 | `/na` | Show / hide the window |
 | `/na scan` | Scan the auction house (auction house open; same as the Scan button) |
 | `/na scanbutton` | Scan button at the auction house on / off |
+| `/na gs` | GearScore on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
 | `/na scale 1.2` | Window scale (0.6 – 1.6) |
 

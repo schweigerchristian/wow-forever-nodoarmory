@@ -7,6 +7,7 @@
 - `/na scanbutton` hides or shows the Scan button; closing the auction house stops a running scan
 - Recipes: NodoArmory now notes which recipes you know when you open a profession window (any client language). Crafted items show "recipe known", "recipe missing" (with the recipe's AH price), "not your profession", or a hint to open the profession window once
 - The guides' "BiS" is now shown as **Pre-BiS**: the guides rate dungeon and crafted gear, raid items from the item search (Hyjal Summit, Barrow Deeps …) can be better
+- GearScore as an extra, spec-independent indicator: total and average item level above the weapon slots, a **GS** column in the slot list (change against what you wear) and in the tooltip comparison. Same formula as TacoTip (GearScoreLite, Forever colour bands), so the numbers match. `/na gs` turns it off
 - Fix: the Enchants tab failed in combat (the client hands out your spirit as a secret value there); the last readable value is used
 
 ## 0.11.0

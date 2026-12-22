@@ -310,6 +310,7 @@ function ns.linkStats(link)
     local x = raw[schoolKey]
     if type(x) == "number" and not secret(x) then s.sp = s.sp + x end
   end
+  s.gs = ns.itemGS and ns.itemGS(link) or nil   -- GearScore (NodoArmory_GearScore.lua), not a stat
   return s
 end
 
@@ -331,6 +332,7 @@ function ns.equippedStats(slot)
   if not link then
     local empty = {}
     for k in pairs(STAT_KEYS) do empty[k] = 0 end
+    empty.gs = 0
     cache[key] = empty
     return cache[key]
   end
@@ -615,6 +617,9 @@ local function addTooltipLines(tooltip, data)
   for _, st in ipairs(ns.STATS) do
     local d = ns.delta(base, cand, st[1])
     if d and d ~= 0 then parts[#parts + 1] = ns.fmtDelta(d, st[1]) .. " " .. st[2] end
+  end
+  if NodoArmoryDB.gearScore ~= false and cand.gs and base.gs and cand.gs ~= base.gs then
+    parts[#parts + 1] = ns.gsDeltaText(cand.gs - base.gs) .. " GS"
   end
   if #parts == 0 then return end
   local wornID = baseSlot and GetInventoryItemID("player", baseSlot)
@@ -1164,6 +1169,12 @@ SlashCmdList.NODOARMORY = function(arg)
     return
   end
   if arg == "scanbutton" then ns.toggleScanButton(); return end
+  if arg == "gs" then
+    NodoArmoryDB.gearScore = NodoArmoryDB.gearScore == false
+    print("|cffffd100NodoArmory:|r GearScore " .. (NodoArmoryDB.gearScore and "on" or "off"))
+    ns.refresh()
+    return
+  end
   if arg == "tooltip" then
     NodoArmoryDB.tooltip = not NodoArmoryDB.tooltip
     print("|cffffd100NodoArmory:|r tooltip line " .. (NodoArmoryDB.tooltip and "on" or "off"))

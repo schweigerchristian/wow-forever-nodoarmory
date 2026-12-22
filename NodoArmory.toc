@@ -14,6 +14,7 @@
 NodoArmory_Guide.lua
 NodoArmory_GuideRoles.lua
 NodoArmory_Core.lua
+NodoArmory_GearScore.lua
 NodoArmory_Scan.lua
 NodoArmory_Recipes.lua
 NodoArmory_EnchantsRoles.lua

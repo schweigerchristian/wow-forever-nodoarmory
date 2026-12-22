@@ -18,6 +18,7 @@ Gear and enchant guide right on your character frame for **WoW Forever** (Interf
 - Loot window and roll frames: the stat changes next to items that would be an upgrade
 - **Own auction house scan:** a "NodoArmory Scan" button at the auction house reads every listing (lowest price and quantity per item, 14-day history)
 - AH prices from the newest of that scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
+- **GearScore** as an extra indicator for every spec: total and item level on the character frame, a GS column with the change against what you wear, and in the tooltip. Same formula as TacoTip, so the numbers match (`/na gs` turns it off)
 - Pre-BiS badges on the character frame (the guides' best in slot before raids), a comparison line on item tooltips
 
 ![Enchants](docs/enchants.png)
@@ -48,6 +49,7 @@ git clone https://github.com/schweigerchristian/wow-forever-nodoarmory.git NodoA
 | `/na` | Show / hide the window |
 | `/na scan` | Scan the auction house (auction house open; same as the Scan button) |
 | `/na scanbutton` | Scan button at the auction house on / off |
+| `/na gs` | GearScore on / off |
 | `/na tooltip` | Comparison line on item tooltips on / off |
 | `/na scale 1.2` | Window scale (0.6 – 1.6) |
 
@@ -60,3 +62,7 @@ Where items drop, which quest rewards them and who sells them comes from Forever
 ## License
 
 MIT © Nodormi
+
+## Credits
+
+The GearScore formula and its constants follow [TacoTip](https://www.curseforge.com/wow/addons/tacotip-gearscore) (GearScoreLite formula), MIT License, Copyright (C) kebabstorm (original TacoTip), Copyright (C) 2026 AcidBomb. Item sources come from [ForeverDB](https://www.curseforge.com/wow/addons/forever-db) at runtime.

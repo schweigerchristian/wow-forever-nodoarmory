@@ -8,7 +8,7 @@ local panel, toggleBtn
 local selected = 1        -- inventory slot (view) shown; restored from NodoArmoryDB.slot
 local mode = "gear"       -- "gear" (slot view) or "ench" (enchants tab); restored from NodoArmoryDB.mode
 local rows = {}
-local WIDTH = 880
+local WIDTH = 924
 local STATW = 52          -- width of one stat column
 local TOP = 58            -- y offset of the pinned rows (below the title bar and column headers)
 
@@ -92,6 +92,7 @@ local function sumStats(a, b)
   if not a and not b then return nil end
   local s = {}
   for _, st in ipairs(ns.STATS) do s[st[1]] = (a and a[st[1]] or 0) + (b and b[st[1]] or 0) end
+  if (not a or a.gs) and (not b or b.gs) then s.gs = (a and a.gs or 0) + (b and b.gs or 0) end
   return s
 end
 
@@ -133,7 +134,8 @@ end
 --   line 2:   from the source column to the right edge: dungeon + boss, profession, recipe, materials
 ---------------------------------------------------------------------------
 local ICON = 40
-local DX = { icon = 4, src = 52, name = 78, req = 296, stats = 326, price = 648 }
+local DX = { icon = 4, src = 52, name = 78, req = 296, stats = 326, gs = 648, price = 692 }
+local GS_W = 40
 local PRICE_W = 192
 local LINE1 = -3          -- y of line 1
 local LINE2 = -24         -- y of line 2
@@ -219,6 +221,7 @@ local function newRow(i, parent)
   r.vals = {}
   for k = 1, 8 do r.vals[k] = fontString(r, nil, "RIGHT") end
   r.price = fontString(r, nil, "RIGHT")
+  r.gs = fontString(r, nil, "RIGHT")
   r.sub = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   r.sub:SetTextColor(0.82, 0.8, 0.74)
   r.sub:SetJustifyH("LEFT"); r.sub:SetJustifyV("TOP"); r.sub:SetWordWrap(true)
@@ -229,7 +232,7 @@ local function resetRow(r)
   r:ClearAllPoints()
   r:SetAlpha(1)
   r.box:Hide()
-  for _, fs in ipairs({ r.req, r.price, r.sub }) do fs:SetText(""); fs:Hide() end
+  for _, fs in ipairs({ r.req, r.price, r.gs, r.sub }) do fs:SetText(""); fs:Hide() end
   for _, fs in ipairs(r.vals) do fs:SetText(""); fs:Hide() end
   for k = 1, 2 do r.icons[k]:Hide(); r.srcs[k]:Hide(); r.names[k]:Hide() end
 end
@@ -288,9 +291,10 @@ local function headerText(cols)
   end
 end
 
-local function statHeaders(first, last)
+local function statHeaders(first, last, noGS)
   local cols = { { first, DX.icon - 6, ICON + 12, "CENTER" }, { "Source", DX.src - 2, 60 }, { "Lvl", DX.req, 30, "CENTER" } }
   for k, st in ipairs(ns.STATS) do cols[#cols + 1] = { st[2], DX.stats + (k - 1) * STATW, STATW, "RIGHT" } end
+  if not noGS then cols[#cols + 1] = { "GS", DX.gs, GS_W, "RIGHT" } end
   cols[#cols + 1] = { last, DX.price, PRICE_W, "RIGHT" }
   headerText(cols)
 end
@@ -387,6 +391,9 @@ local function fillPin(i, y, id, slot, stats, label)
       or (v and v ~= 0) and ("|cffffffff" .. statText(v, st[1]) .. "|r") or "|cff555555-|r"
     place(p.vals[k], DX.stats + (k - 1) * STATW, LINE1 - 3, STATW, txt)
   end
+  -- GearScore of what you wear (in its colour), the sum row: the sum
+  local gs = stats and stats.gs
+  place(p.gs, DX.gs, LINE1 - 3, GS_W, (gs and (slot == false or id)) and (ns.gsItemColor(gs) .. gs .. "|r") or "")
   local wp = id and ns.ahPrice(id)
   place(p.price, DX.price, LINE1 - 3, PRICE_W, wp and ns.money(wp) or "")
   local lines = { "|cffffd100" .. label .. "|r" }
@@ -434,6 +441,11 @@ local function listRow(n, y, x, base, worn, level, subText)
     else txt = "|cff555555?|r" end
     place(r.vals[k], DX.stats + (k - 1) * STATW, LINE1 - 3, STATW, txt)
   end
+  -- GearScore: change against what you wear
+  local gsTxt = ""
+  if not isWorn and x.stats and x.stats.gs and base and base.gs then gsTxt = ns.gsDeltaText(x.stats.gs - base.gs)
+  elseif not isWorn and x.stats and x.stats.gs and not base then gsTxt = ns.gsItemColor(x.stats.gs) .. x.stats.gs .. "|r" end
+  place(r.gs, DX.gs, LINE1 - 3, GS_W, gsTxt)
   -- AH: price and how many are listed (or where the price comes from when it isn't the own scan)
   local _, qty, seenAt, srcName
   if not x.pair then _, qty, seenAt, srcName = ns.ahPrice(x.e.id) end
@@ -571,6 +583,17 @@ local function updateBadges()
       end
       b:SetShown(rank ~= nil)
     end
+  end
+  -- your GearScore and average item level, above the weapon slots
+  local anchor = CharacterSecondaryHandSlot or CharacterMainHandSlot
+  if anchor then
+    if not ns.gsText then
+      ns.gsText = anchor:GetParent():CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      ns.gsText:SetPoint("BOTTOM", anchor, "TOP", 0, 8)
+    end
+    local gs, ilvl = nil, nil
+    if NodoArmoryDB.gearScore ~= false then gs, ilvl = ns.playerGS() end
+    ns.gsText:SetText(gs and ("GearScore " .. ns.gsTotalColor(gs) .. gs .. "|r  |cffaaaaaaiLvl " .. ilvl .. "|r") or "")
   end
 end
 
@@ -740,7 +763,7 @@ local function enchName(e)
 end
 
 local function enchantView()
-  statHeaders("Enchant", "Cost (AH)")
+  statHeaders("Enchant", "Cost (AH)", true)
   panel.title2:ClearAllPoints()
   panel.title2:SetPoint("LEFT", panel.modeEnch, "RIGHT", 12, 0)
   panel.title2:SetPoint("RIGHT", panel.gear, "LEFT", -8, 0)
