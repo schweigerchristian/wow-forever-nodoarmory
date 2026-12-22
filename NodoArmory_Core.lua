@@ -648,7 +648,7 @@ local function decorateTooltip(tooltip)
   if NodoArmoryDB and NodoArmoryDB.gearScore ~= false and NodoArmoryDB.gsTooltip ~= false and ns.itemGS then
     local _, link = tooltip:GetItem()
     local gs = link and not secret(link) and ns.itemGS(link)
-    if gs then gsLine = "|cffffffffGearScore: " .. gs .. "|r" end
+    if gs then gsLine = "|cffffffffGearscore: " .. gs .. "|r" end
   end
   local before
   for i = 2, tooltip:NumLines() do
