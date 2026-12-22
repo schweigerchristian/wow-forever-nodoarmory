@@ -4,6 +4,9 @@ name: Release
 # create tag vX.Y.Z and a GitHub release with the changelog section and the addon zip,
 # then upload the same zip to CurseForge (project id from "## X-Curse-Project-ID" in the .toc).
 #
+# The upload names forever-db (curseforge.com/wow/addons/forever-db) as a required dependency, so the
+# CurseForge app installs it together with NodoArmory.
+#
 # Needs the repository secret CF_API_KEY (CurseForge > account > API tokens).
 # Run it by hand (Actions > Release > Run workflow) with "curseforge_only" to upload an
 # existing release to CurseForge again.
@@ -109,7 +112,8 @@ jobs:
           # 0.x versions go up as beta, from 1.0 on as release
           case "${{ steps.v.outputs.version }}" in 0.*) rtype=beta ;; *) rtype=release ;; esac
           jq -n --rawfile log notes.md --arg rtype "$rtype" --arg name "NodoArmory ${{ steps.v.outputs.version }}" --argjson v "$verid" \
-            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: [$v], releaseType: $rtype}' > metadata.json
+            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: [$v], releaseType: $rtype,
+              relations: {projects: [{slug: "forever-db", type: "requiredDependency"}]}}' > metadata.json
 
           curl -sf -H "X-Api-Token: $CF_API_KEY" \
             -F "metadata=<metadata.json;type=application/json" \
