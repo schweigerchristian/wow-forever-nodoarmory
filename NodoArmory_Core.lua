@@ -594,16 +594,6 @@ local function addTooltipLines(tooltip, data)
   local _, _, _, equipLoc = C_Item.GetItemInfoInstant(id)
   if not equipLoc or not EQUIP_SLOTS[equipLoc] then return end
 
-  -- GearScore and item level of this item
-  if NodoArmoryDB.gearScore ~= false and ns.itemGS then
-    local _, link = tooltip:GetItem()
-    local gs = ns.itemGS(link or id)
-    local ilvl = select(4, C_Item.GetItemInfo(link or id))
-    if gs and gs > 0 then
-      tooltip:AddLine("GearScore " .. ns.gsItemColor(gs) .. gs .. "|r" .. (ilvl and ("   |cffaaaaaaiLvl " .. ilvl .. "|r") or ""), 1, 0.82, 0)
-    end
-  end
-
   local hit = ns.guideIndex[id]
   local slotInfo = ns.slotById[EQUIP_SLOTS[equipLoc][1]]
   if hit then
@@ -644,22 +634,48 @@ end
 -- "Enchanted: ..." stands out from the green equip lines: an empty line before and after it, the word in
 -- Blizzard's gold (the rest stays green)
 local ENCH_PREFIX = ((ENCHANTED_TOOLTIP_LINE or "Enchanted: %s"):match("^(.-)%%s")) or "Enchanted: "
-local function markEnchantLine(tooltip)
+local function prefixOf(fmt) return fmt and (fmt:match("^(.-)%%") or fmt) or nil end
+local DUR_PREFIX = prefixOf(DURABILITY_TEMPLATE) or "Durability"
+local REQ_PREFIX = prefixOf(ITEM_MIN_LEVEL) or "Requires Level"
+
+-- "Enchanted: …" with an empty line before and after it, the word in gold; right below it the
+-- item's GearScore in white. Without an enchant the GearScore sits in the same place: before the
+-- durability line (or "Requires Level" on items without durability), else at the end.
+local function decorateTooltip(tooltip)
   local name = tooltip.GetName and tooltip:GetName()
   if not name or not tooltip.NumLines then return end
+  local gsLine
+  if NodoArmoryDB and NodoArmoryDB.gearScore ~= false and ns.itemGS then
+    local _, link = tooltip:GetItem()
+    local gs = link and not secret(link) and ns.itemGS(link)
+    if gs then gsLine = "|cffffffffGearScore: " .. gs .. "|r" end
+  end
+  local before
   for i = 2, tooltip:NumLines() do
     local fs = _G[name .. "TextLeft" .. i]
     local text = fs and fs:GetText()
-    if text and text:sub(1, #ENCH_PREFIX) == ENCH_PREFIX then
-      fs:SetText("\n|cffffd100" .. ENCH_PREFIX .. "|r" .. text:sub(#ENCH_PREFIX + 1) .. "\n ")
-      return
+    if text and not secret(text) then
+      if text:sub(1, #ENCH_PREFIX) == ENCH_PREFIX then
+        fs:SetText("\n|cffffd100" .. ENCH_PREFIX .. "|r" .. text:sub(#ENCH_PREFIX + 1)
+          .. (gsLine and ("\n" .. gsLine) or "") .. "\n ")
+        return
+      end
+      if not before and (text:sub(1, #DUR_PREFIX) == DUR_PREFIX or text:sub(1, #REQ_PREFIX) == REQ_PREFIX) then
+        before = fs
+      end
     end
+  end
+  if not gsLine then return end
+  if before then
+    before:SetText("\n" .. gsLine .. "\n \n" .. before:GetText())
+  else
+    tooltip:AddLine(gsLine)
   end
 end
 
 if TooltipDataProcessor and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
-    pcall(markEnchantLine, tooltip)
+    pcall(decorateTooltip, tooltip)
     local ok = pcall(addTooltipLines, tooltip, data)
     if not ok then return end
   end)
