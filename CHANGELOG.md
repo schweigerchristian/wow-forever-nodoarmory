@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.3
+
+- "BoP" in gold at the top right of an item's icon when it binds on pickup - you can't buy it on the AH (e.g. crafted items of a profession you don't have)
+
 ## 0.13.2
 
 - Levelling: items without a required level (e.g. the tier 0.5 sets) no longer show up at every level; they count from their item level - 5

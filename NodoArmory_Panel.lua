@@ -189,6 +189,7 @@ local function bigIcon(row)
   b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   b.badge = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")   -- "Pre-BiS", top right
   b.badge:SetPoint("TOPRIGHT", 2, 1)
+  b.badge:SetJustifyH("RIGHT")
   b.check = b:CreateTexture(nil, "OVERLAY", nil, 2)                       -- worn / on your item
   b.check:SetSize(16, 16)
   b.check:SetPoint("BOTTOMRIGHT", 3, -3)
@@ -448,7 +449,11 @@ local function listRow(n, y, x, base, worn, level, subText)
   for i, p in ipairs(parts) do
     local top = -(i - 1) * (ICON + 4)
     local w = worn[p.e.id]
-    setItemIcon(r, i, p.e.id, nil, top - 2, isBiS(p.e) and "|cffff8000Pre-BiS|r" or nil, w)
+    -- top right: Pre-BiS, and "BoP" in gold for what can't be bought (e.g. crafted, no profession)
+    local tags = {}
+    if isBiS(p.e) then tags[#tags + 1] = "|cffff8000Pre-BiS|r" end
+    if not w and ns.isBoP(p.e.id) then tags[#tags + 1] = "|cffffd100BoP|r" end
+    setItemIcon(r, i, p.e.id, nil, top - 2, #tags > 0 and table.concat(tags, "\n") or nil, w)
     itemSource(r, i, top + LINE1, p.e, p.e.id)
     setName(r, i, top + LINE1, nameOf(p.e.id, p.e))
     req = math.max(req, p.info.req or 0)

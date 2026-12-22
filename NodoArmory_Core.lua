@@ -349,6 +349,12 @@ function ns.guideEntry(id)
   end
 end
 
+-- bind on pickup: can't be bought or traded, you have to get (or craft) it yourself
+function ns.isBoP(id)
+  local bind = id and select(14, C_Item.GetItemInfo(id))
+  return bind == 1
+end
+
 function ns.clearEquipped() for _, s in ipairs(ns.SLOTS) do cache["e" .. s.id] = nil end end
 function ns.clearItems() for k in pairs(cache) do if k:sub(1, 1) == "i" then cache[k] = nil end end end
 
