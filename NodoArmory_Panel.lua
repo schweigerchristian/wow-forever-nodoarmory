@@ -308,10 +308,10 @@ end
 -- source / recipe / materials text of one entry
 local function sourceLines(e, info, lines)
   if e.src == "craft" then
-    local known = ns.recipeKnown(e.id)
-    local offer = ns.recipeOffer(info.name or e.name)
-    local recipe = e.prof .. "  |  " .. (known and "|cff40ff40recipe known|r" or "|cffff5050recipe missing|r")
-    if not known then
+    local status, wantRecipe = ns.recipeStatus(e.id, e.prof)
+    local offer = wantRecipe and ns.recipeOffer(info.name or e.name)
+    local recipe = e.prof .. "  |  " .. status
+    if wantRecipe then
       recipe = recipe .. (offer and ("  |  " .. offer.name .. ": " .. ns.money(offer.min) .. " |cff999999(" .. (offer.qty or 0) .. " in AH)|r")
         or "  |  |cff999999recipe not in AH|r")
     end
@@ -668,10 +668,8 @@ end
 local function addCraftBlock(id, count)
   local r = ns.CRAFT[id]
   if not r then return end
-  local known = ns.recipeKnown(id)
   GameTooltip:AddLine(" ")
-  GameTooltip:AddDoubleLine("Craft it: " .. r.prof .. " (" .. r.skill .. ")",
-    known and "|cff40ff40recipe known|r" or "|cffff5050recipe missing|r", 1, 1, 1)
+  GameTooltip:AddDoubleLine("Craft it: " .. r.prof .. " (" .. r.skill .. ")", (ns.recipeStatus(id, r.prof)), 1, 1, 1)
   addCraftLines(id, count, "", 1)
   local c, miss = ns.craftCost(id)
   if c then

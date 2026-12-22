@@ -30,6 +30,8 @@ local function realmName()
   if r2 and r2 ~= "" then return r2 end
 end
 
+ns.realmName = realmName
+
 function ns.marketKey() return (realmName() or "?") .. "-" .. (UnitFactionGroup("player") or "?") end
 
 local function db()

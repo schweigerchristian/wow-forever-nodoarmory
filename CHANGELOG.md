@@ -5,6 +5,7 @@
 - Own auction house scan: a **NodoArmory Scan** button below the auction house window (or `/na scan`) reads every listing - lowest price and quantity per item, with a 14-day history per realm and faction. No other addon needed for AH prices any more
 - Prices: the newest of the own scan, Goonberg Terminal (incl. Goonberg Data) and MarketSync
 - `/na scanbutton` hides or shows the Scan button; closing the auction house stops a running scan
+- Recipes: NodoArmory now notes which recipes you know when you open a profession window (any client language). Crafted items show "recipe known", "recipe missing" (with the recipe's AH price), "not your profession", or a hint to open the profession window once
 
 ## 0.11.0
 

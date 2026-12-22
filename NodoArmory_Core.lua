@@ -535,24 +535,6 @@ function ns.recipeOffer(itemName)
   return recipeByName[itemName]
 end
 
-local knownCache
-function ns.recipeKnown(itemID)
-  if not knownCache then
-    knownCache = {}
-    local db = NodoLinkDB
-    local me = UnitName("player")
-    if type(db) == "table" and db.chars then
-      for _, c in pairs(db.chars) do
-        if c.name == me and c.recipes then
-          for _, prof in pairs(c.recipes) do
-            for _, r in ipairs(prof.list or {}) do if r.item then knownCache[r.item] = true end end
-          end
-        end
-      end
-    end
-  end
-  return knownCache[itemID] or false
-end
 
 ---------------------------------------------------------------------------
 -- Item info helpers
