@@ -242,6 +242,17 @@ local function roleKey()
 end
 ns.enchantRoleKey = roleKey
 
+-- your spirit; the client can hand it out as a secret value (in combat), which addons may not
+-- calculate with: then the last readable value is used
+function ns.playerSpirit()
+  local v = UnitStat and select(2, UnitStat("player", 5))
+  if type(v) == "number" and not ns.secret(v) then
+    NodoArmoryDB.spirit = v
+    return v
+  end
+  return NodoArmoryDB.spirit or 0
+end
+
 function ns.enchantScore(e)
   local role = roleKey()
   if role ~= "heal" then
@@ -259,8 +270,7 @@ function ns.enchantScore(e)
   end
   local W = ns.ENCHANT_WEIGHTS
   if e.insight then
-    local spirit = UnitStat and select(2, UnitStat("player", 5)) or 0
-    return ns.INSIGHT_UPTIME * (spirit or 0) * W.spi
+    return ns.INSIGHT_UPTIME * ns.playerSpirit() * W.spi
   end
   local s = 0
   for stat, v in pairs(e.st) do s = s + (W[stat] or 0) * v end
