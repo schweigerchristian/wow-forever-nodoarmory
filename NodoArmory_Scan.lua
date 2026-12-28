@@ -85,6 +85,7 @@ local function finishScan()
     market.items[id] = item
     item.name = e.name or item.name
     item.min, item.p25, item.median, item.qty, item.auctions = min, p25, median, e.qty, e.auctions
+    item.sfx = e.sfx
     item.seen = day
     -- one history entry per day, the latest scan of the day wins
     item.history = item.history or {}
@@ -159,6 +160,13 @@ local function browseFinish()
       local e = scan.items[id]
       if not e then e = { units = {}, qty = 0, auctions = 0, minOnly = true }; scan.items[id] = e end
       table.insert(e.units, price)         -- one entry per item variant (item level, suffix)
+      -- random suffix ("… of the Owl"): its own cheapest price, and NodoArmory learns the variant
+      local suffix = r.itemKey.itemSuffix
+      if type(suffix) == "number" and suffix ~= 0 and not secret(suffix) then
+        e.sfx = e.sfx or {}
+        if not e.sfx[suffix] or price < e.sfx[suffix] then e.sfx[suffix] = price end
+        if ns.learnLink then pcall(ns.learnLink, ("item:%d:0:0:0:0:0:%d"):format(id, suffix)) end
+      end
       e.qty = e.qty + ((qty and not secret(qty)) and qty or 0)
       e.auctions = e.auctions + 1
       if not e.name then e.name = C_Item.GetItemNameByID(id) end
@@ -219,6 +227,9 @@ local function onReplicateReady()
   processChunks(total, function(k)
     local name, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID =
       C_AuctionHouse.GetReplicateItemInfo(k - 1)
+    if ns.learnLink and C_AuctionHouse.GetReplicateItemLink then
+      pcall(ns.learnLink, C_AuctionHouse.GetReplicateItemLink(k - 1))
+    end
     return itemID, name, count, buyout
   end)
 end
@@ -232,6 +243,7 @@ local function onGetAllReady()
   say(("received %d auctions, evaluating …"):format(total))
   processChunks(total, function(k)
     local name, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = GetAuctionItemInfo("list", k)
+    if ns.learnLink and GetAuctionItemLink then pcall(ns.learnLink, GetAuctionItemLink("list", k)) end
     return itemID, name, count, buyout
   end)
 end

@@ -40,11 +40,32 @@ local function effectiveLevel(req, ilvl)
   return req
 end
 
+-- quest rewards: the level from which the quest can be taken (ForeverDB's quest table:
+-- name, level, minimum level), the lowest of the item's reward quests
+local function questLevel(D, id)
+  local best
+  for _, q in ipairs(D.rew and D.rew[id] or {}) do
+    local row = D.quest and D.quest[q]
+    local lv = row and (row[3] or row[2])
+    if type(lv) == "number" and lv > 0 and (not best or lv < best) then best = lv end
+  end
+  return best
+end
+
+-- an item's level for the list: a quest reward counts from its quest's minimum level (the
+-- game gates many new Forever rewards only through the quest), anything else from its
+-- required level, or from item level - 5 where that is missing or implausible
+local function levelOf(D, id, r)
+  local q = questLevel(D, id)
+  if q then return math.min(60, math.max(r[3] or 0, q)) end
+  return effectiveLevel(r[3], r[4])
+end
+
 function ns.reqLevel(id)
   if ns.fdb then ns.fdb() end
   local D = _G.ForeverDB
   local r = D and D.item and D.item[id]
-  if r then return effectiveLevel(r[3], r[4]) end
+  if r then return levelOf(D, id, r) end
   local _, _, _, ilvl, req = C_Item.GetItemInfo(id)
   return effectiveLevel(req, ilvl)
 end
@@ -84,7 +105,7 @@ local function buildIndex()
       and obtainable(D, id) and not (r[1] or ""):find("^OLD") then
       for _, g in ipairs(groups) do
         index[g] = index[g] or {}
-        table.insert(index[g], { id = id, req = effectiveLevel(req, r[4]) or 1, name = r[1] })
+        table.insert(index[g], { id = id, req = levelOf(D, id, r) or 1, name = r[1] })
       end
     end
   end

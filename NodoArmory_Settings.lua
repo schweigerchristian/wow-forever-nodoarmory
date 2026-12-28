@@ -4,18 +4,23 @@ local ADDON, ns = ...
 
 local category
 
-local function onOff(key)   -- settings stored as "anything but false is on"
+local function onOff(key, offByDefault)   -- "anything but false is on", or "only true is on"
+  if offByDefault then
+    return function() return NodoArmoryDB[key] == true end,
+      function(v) NodoArmoryDB[key] = v and true or false; ns.refresh(); if ns.updateBagArrows then ns.updateBagArrows() end end
+  end
   return function() return NodoArmoryDB[key] ~= false end,
-    function(v) NodoArmoryDB[key] = v and true or false; ns.refresh() end
+    function(v) NodoArmoryDB[key] = v and true or false; ns.refresh(); if ns.updateBagArrows then ns.updateBagArrows() end end
 end
 
 local function register()
   if category or not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterProxySetting) then return end
   category = Settings.RegisterVerticalLayoutCategory("NodoArmory")
 
-  local function checkbox(key, name, tooltip)
-    local get, set = onOff(key)
-    local s = Settings.RegisterProxySetting(category, "NodoArmory_" .. key, Settings.VarType.Boolean, name, true, get, set)
+  local function checkbox(key, name, tooltip, offByDefault)
+    local get, set = onOff(key, offByDefault)
+    local s = Settings.RegisterProxySetting(category, "NodoArmory_" .. key, Settings.VarType.Boolean, name,
+      not offByDefault, get, set)
     Settings.CreateCheckbox(category, s, tooltip)
   end
 
@@ -55,6 +60,7 @@ local function register()
 
   checkbox("gearScore", "Gearscore", "Gearscore on the character frame and in the GS column (TacoTip formula). Off: no Gearscore anywhere.")
   checkbox("gsTooltip", "Gearscore in tooltips", "The line \"Gearscore: 123\" below the enchant, and the GS change in the comparison line.")
+  checkbox("bagArrows", "Upgrade arrows in bags", "A green arrow on items in your bags that would be an upgrade for you now.", true)
   checkbox("tooltip", "Item tooltip line", "Guide rank and the comparison with what you wear in item tooltips.")
   checkbox("badges", "Badges on the character frame", "Pre-BiS, check mark or arrow on your equipped items.")
   checkbox("rightClick", "Right-click opens NodoArmory", "Right-click an item on the character frame to open its slot.")
