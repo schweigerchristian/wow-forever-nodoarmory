@@ -15,9 +15,11 @@ local TOP = 58            -- y offset of the pinned rows (below the title bar an
 ---------------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------------
-local function showItemTooltip(owner, id, slot)
+local function showItemTooltip(owner, id, slot, link)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  if slot then GameTooltip:SetInventoryItem("player", slot) else GameTooltip:SetItemByID(id) end
+  if slot then GameTooltip:SetInventoryItem("player", slot)
+  elseif link then GameTooltip:SetHyperlink(link)
+  else GameTooltip:SetItemByID(id) end
   local targets = ns.sourceTargets()
   if #targets > 0 then
     GameTooltip:AddLine("Click: open in " .. table.concat(targets, " / "), 0.6, 0.8, 1)
@@ -25,8 +27,9 @@ local function showItemTooltip(owner, id, slot)
   GameTooltip:Show()
 end
 
-local function clickItem(id, slot)
-  local link = slot and GetInventoryItemLink("player", slot) or select(2, C_Item.GetItemInfo(id))
+local function clickItem(id, slot, vlink)
+  local link = slot and GetInventoryItemLink("player", slot) or (vlink and select(2, C_Item.GetItemInfo(vlink)))
+    or select(2, C_Item.GetItemInfo(id))
   if link and IsModifiedClick("CHATLINK") then ChatEdit_InsertLink(link)
   elseif link and IsModifiedClick("DRESSUP") then DressUpItemLink(link)
   else ns.openSource(id) end
@@ -115,12 +118,21 @@ local function entriesFor(slot, want2H)
   local function fits(id)
     return ns.canUse(id) and (slot ~= 16 or is2H(id) == want2H)
   end
+  -- an entry and its learned random suffix variants ("… of the Owl", NodoArmory_Suffixes.lua)
+  local function withVariants(e)
+    local out = { { e = e, stats = ns.itemStats(e.id), info = ns.info(e.id) } }
+    for _, var in ipairs(ns.variantsOf(e.id) or {}) do
+      local st = ns.linkStats(var.link)
+      if st then out[#out + 1] = { e = ns.variantEntry(e, var), stats = st, info = ns.info(var.link) } end
+    end
+    return out
+  end
   for _, e in ipairs(ns.guide[s.g]) do
     -- left out: what this character can't use, items whose only source is the other faction's,
     -- and items more than "max. levels above me" over your level
     local req = ns.reqLevel(e.id)
     if fits(e.id) and (not e.faction or e.faction == UnitFactionGroup("player")) and (req or 60) <= cap then
-      list[#list + 1] = { e = e, stats = ns.itemStats(e.id), info = ns.info(e.id) }
+      for _, x in ipairs(withVariants(e)) do list[#list + 1] = x end
       seen[e.id] = true
     end
   end
@@ -131,9 +143,9 @@ local function entriesFor(slot, want2H)
     local ups = {}
     for _, e in ipairs(extra) do
       if not seen[e.id] and fits(e.id) then
-        local st = ns.itemStats(e.id)        -- nil until the client has the item; asked for then
-        if st and value(st) > baseValue then
-          ups[#ups + 1] = { e = e, stats = st, info = ns.info(e.id) }
+        -- stats are nil until the client has the item; asked for then
+        for _, x in ipairs(withVariants(e)) do
+          if x.stats and value(x.stats) > baseValue then ups[#ups + 1] = x end
         end
       end
     end
@@ -270,19 +282,19 @@ local function getRow(i)
 end
 
 -- icon k of a row: an item
-local function setItemIcon(r, k, id, slot, y, badge, checked)
+local function setItemIcon(r, k, id, slot, y, badge, checked, link)
   local b = r.icons[k]
   b:ClearAllPoints(); b:SetPoint("TOPLEFT", DX.icon, y)
-  b.itemID, b.slot = id, slot
-  local info = id and ns.info(id) or {}
+  b.itemID, b.slot, b.itemLink = id, slot, link
+  local info = id and ns.info(link or id) or {}
   b.tex:SetTexture(id and (C_Item.GetItemIconByID(id) or 134400) or "Interface\\PaperDoll\\UI-Backpack-EmptySlot")
   local c = info.q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[info.q]
   b.frame:SetVertexColor(c and c.r or 0.4, c and c.g or 0.4, c and c.b or 0.4)
   b.frame:SetShown(id ~= nil)
   b.badge:SetText(badge or "")
   b.check:Hide()
-  b:SetScript("OnEnter", function(self) if self.itemID then showItemTooltip(self, self.itemID, self.slot) end end)
-  b:SetScript("OnClick", function(self) if self.itemID then clickItem(self.itemID, self.slot) end end)
+  b:SetScript("OnEnter", function(self) if self.itemID then showItemTooltip(self, self.itemID, self.slot, self.itemLink) end end)
+  b:SetScript("OnClick", function(self) if self.itemID then clickItem(self.itemID, self.slot, self.itemLink) end end)
   b:Show()
   return info
 end
@@ -391,7 +403,7 @@ local function itemSource(r, k, y, e, id)
 end
 
 local function nameOf(id, e)
-  local info = ns.info(id)
+  local info = ns.info(e and e.link or id)     -- a suffix variant: its own name ("… of the Owl")
   return ns.qualityColor(info.q) .. (info.name or (e and e.name) or ("item " .. id)) .. "|r"
 end
 
@@ -440,6 +452,12 @@ local function setPins(n, h)
   panel.pin:Show()
 end
 
+-- AH price of a list entry: a suffix variant only has its own (the plain item's would mislead)
+local function priceOf(e)
+  if e.vkey then return ns.variantPrice(e.id, e.vkey) end
+  return ns.ahPrice(e.id)
+end
+
 -- one list row: one item, or a pair (main hand + off hand) shown one under the other
 local function listRow(n, y, x, base, worn, level, subText)
   local r = getRow(n)
@@ -448,19 +466,20 @@ local function listRow(n, y, x, base, worn, level, subText)
   local req, isWorn, price, priced, anyWorn = 0, true, 0, true, false
   for i, p in ipairs(parts) do
     local top = -(i - 1) * (ICON + 4)
-    local w = worn[p.e.id]
+    -- worn: the same item, and the same suffix variant (or both plain)
+    local w = worn[p.e.id] and ns.wornVariantKey(p.e.id) == p.e.vkey
     -- top right: Pre-BiS, and "BoP" in gold for what can't be bought (e.g. crafted, no profession)
     local tags = {}
     if isBiS(p.e) then tags[#tags + 1] = "|cffff8000Pre-BiS|r" end
     if not w and ns.isBoP(p.e.id) then tags[#tags + 1] = "|cffffd100BoP|r" end
-    setItemIcon(r, i, p.e.id, nil, top - 2, #tags > 0 and table.concat(tags, "\n") or nil, w)
+    setItemIcon(r, i, p.e.id, nil, top - 2, #tags > 0 and table.concat(tags, "\n") or nil, w, p.e.link)
     itemSource(r, i, top + LINE1, p.e, p.e.id)
     setName(r, i, top + LINE1, nameOf(p.e.id, p.e))
     req = math.max(req, p.info.req or 0)
     if w then anyWorn = true end
     if not w then
       isWorn = false
-      local pr = ns.ahPrice(p.e.id)
+      local pr = priceOf(p.e)
       if pr then price = price + pr else priced = false end
     end
   end
@@ -481,7 +500,7 @@ local function listRow(n, y, x, base, worn, level, subText)
   place(r.gs, DX.gs, LINE1 - 3, GS_W, gsTxt)
   -- AH: price and how many are listed (or where the price comes from when it isn't the own scan)
   local _, qty, seenAt, srcName
-  if not x.pair then _, qty, seenAt, srcName = ns.ahPrice(x.e.id) end
+  if not x.pair then _, qty, seenAt, srcName = priceOf(x.e) end
   local note = (srcName and srcName ~= "AH scan") and (srcName .. (seenAt and (", " .. ns.age(seenAt)) or ""))
     or ((qty and qty > 0) and (qty .. " in AH")) or nil
   place(r.price, DX.price, LINE1 - 3, PRICE_W, (isWorn or price == 0) and "|cff555555-|r"

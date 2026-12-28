@@ -501,6 +501,8 @@ function ns.matName(id)
   return "|cff808080...|r"
 end
 
+function ns.marketItemsNow() return (marketItems()) end
+
 function ns.ahScanDate() local _, d = marketItems(); return d end
 
 -- footer: which price sources are there and how fresh they are (short: it shares the line with the hints)
@@ -552,11 +554,12 @@ end
 ---------------------------------------------------------------------------
 -- Item info helpers
 ---------------------------------------------------------------------------
-function ns.info(id)
+function ns.info(id)   -- an item ID, or an item link (suffix variants)
   local name, link, quality, _, reqLevel, _, _, _, equipLoc, icon = getInfo(id)
   if not name then
-    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
-    icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)
+    local num = type(id) == "number" and id or tonumber(tostring(id):match("item:(%d+)"))
+    if num and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, num) end
+    icon = num and C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(num)
   end
   return { name = name, link = link, q = quality, req = reqLevel, equipLoc = equipLoc, icon = icon }
 end
