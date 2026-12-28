@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+
+- Random suffixes ("… of the Owl"): NodoArmory learns the variants of an item from tooltips, your bags, loot and the auction house scan, and lists each one with its own stats and, from the scan, its own AH price
+- Levelling: quest rewards count from the level at which you can take the quest, so they no longer show up too early
+- New setting "Upgrade arrows in bags" (off by default): a green arrow on items in your bags that would be an upgrade for you now
+
 ## 0.13.3
 
 - "BoP" in gold at the top right of an item's icon when it binds on pickup - you can't buy it on the AH (e.g. crafted items of a profession you don't have)
